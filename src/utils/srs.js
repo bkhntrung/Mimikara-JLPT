@@ -789,3 +789,44 @@ export function getSRSAnalytics(allWords = [], srsRecords = {}, now = new Date()
     forecast7Days
   };
 }
+
+/**
+ * Storage key for Intraday Short-Term Learning Schedule (1m, 6m, 10m)
+ */
+export function getIntradayStorageKey(level = 'N1') {
+  return `mimikara_${level.toLowerCase()}_intraday_schedule`;
+}
+
+/**
+ * Load active intraday learning schedule for a given JLPT level
+ */
+export function loadIntradaySchedule(level = 'N1') {
+  try {
+    const raw = getStorage().getItem(getIntradayStorageKey(level));
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+/**
+ * Save active intraday learning schedule for a given JLPT level
+ */
+export function saveIntradaySchedule(schedule, level = 'N1') {
+  try {
+    getStorage().setItem(getIntradayStorageKey(level), JSON.stringify(schedule || {}));
+  } catch (e) {
+    console.error('Failed to save intraday schedule', e);
+  }
+}
+
+/**
+ * Format remaining seconds into MM:SS countdown string (e.g., 360 -> "06:00", 59 -> "00:59")
+ */
+export function formatCountdownMMSS(totalSeconds) {
+  const safeSecs = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const mins = Math.floor(safeSecs / 60);
+  const secs = safeSecs % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+

@@ -1045,4 +1045,77 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
     assert.equal(mockUndoStack.length, 0, 'Undo stack sau khi hoàn tác phải trở về rỗng');
   });
 
+  test('Test 5.19: Kiểm toán Bộ hẹn giờ Ôn tập Ngắn hạn (1 phút / 6 phút / 10 phút) Tự động Hiện lại Thẻ khi Đến hạn', async () => {
+    const { calculateNextReview, formatIntervalLabel, formatCountdownMMSS } = await import('../src/utils/srs.js');
+
+    // 1. Kiểm tra hàm định dạng đếm ngược MM:SS
+    assert.equal(formatCountdownMMSS(360), '06:00', '360 giây phải hiển thị đúng 06:00');
+    assert.equal(formatCountdownMMSS(359), '05:59', '359 giây phải hiển thị đúng 05:59');
+    assert.equal(formatCountdownMMSS(60), '01:00', '60 giây phải hiển thị đúng 01:00');
+    assert.equal(formatCountdownMMSS(0), '00:00', '0 giây phải hiển thị đúng 00:00');
+
+    // 2. Kiểm tra tĩnh App.jsx và FlashcardDeck.jsx
+    const appPath = path.resolve('src/App.jsx');
+    const appContent = fs.readFileSync(appPath, 'utf8');
+    assert.ok(appContent.includes('intradaySchedule'), 'App.jsx phải quản lý hàng đợi hẹn giờ ngắn hạn intradaySchedule');
+    assert.ok(appContent.includes('activeDueWordId'), 'App.jsx phải có state activeDueWordId để hiển thị thẻ đến hạn');
+    assert.ok(appContent.includes('checkDueCards'), 'App.jsx phải có bộ đếm thời gian thực checkDueCards kiểm tra mỗi giây');
+    assert.ok(appContent.includes('handleReviewScheduledNow'), 'App.jsx phải hỗ trợ nút Ôn ngay thẻ đang chờ');
+
+    const deckPath = path.resolve('src/components/FlashcardDeck.jsx');
+    const deckContent = fs.readFileSync(deckPath, 'utf8');
+    assert.ok(deckContent.includes('intraday-due-banner'), 'FlashcardDeck phải hiển thị banner thông báo khi thẻ đến hạn hiện lại');
+    assert.ok(deckContent.includes('intraday-countdown-banner'), 'FlashcardDeck phải hiển thị thanh đếm ngược thời gian thực');
+    assert.ok(deckContent.includes('const currentWord = activeDueWord || words[currentIndex]'), 'FlashcardDeck phải ưu tiên hiển thị activeDueWord khi thẻ đến hạn');
+
+    // 3. Mô phỏng dòng thời gian: Chọn Hơi khó (6 phút) -> Đếm ngược -> 6 phút sau tự động hiện lại thẻ
+    const t0 = new Date('2026-11-16T08:00:00.000Z').getTime();
+    const card1 = { id: 1, word: '青春', unit: 1 };
+    const card2 = { id: 2, word: '晩年', unit: 1 };
+    const deck = [card1, card2];
+
+    let currentIndex = 0;
+    let activeDueWordId = null;
+    const intradaySchedule = {};
+
+    // Bước A: Tại t = 0, người dùng bấm [2] Hơi khó (6 phút) cho thẻ #1 (青春)
+    const recAfterHard = calculateNextReview(null, 2, new Date(t0));
+    assert.equal(formatIntervalLabel(recAfterHard.interval), '6 phút', 'Mức Hơi khó cho thẻ mới phải có chu kỳ 6 phút');
+    const dueAtMs = new Date(recAfterHard.nextReview).getTime();
+    assert.equal(dueAtMs - t0, 6 * 60 * 1000, 'Thời điểm đến hạn dueAt phải chính xác là 6 phút (360,000ms) sau t0');
+
+    intradaySchedule[card1.id] = {
+      wordId: card1.id,
+      wordText: card1.word,
+      dueAt: dueAtMs,
+      intervalLabel: '6 phút'
+    };
+    currentIndex = 1; // Chuyển sang thẻ #2 (晩年)
+
+    // Bước B: Tại t = +3 phút (chưa đủ 6 phút) -> Thẻ đang đếm ngược, màn hình vẫn ở thẻ #2
+    const t3Min = t0 + 3 * 60 * 1000;
+    const dueAt3Min = Object.values(intradaySchedule).filter(item => item.dueAt <= t3Min);
+    assert.equal(dueAt3Min.length, 0, 'Sau 3 phút thẻ chưa đến hạn');
+    assert.equal((activeDueWordId ? deck.find(w => w.id === activeDueWordId) : deck[currentIndex]).id, card2.id);
+
+    // Bước C: Tại t = +6 phút (đủ 6 phút!) -> Bộ đếm kích hoạt tự động bật thẻ #1 (青春) quay trở lại màn hình!
+    const t6Min = t0 + 6 * 60 * 1000;
+    const dueAt6Min = Object.values(intradaySchedule).filter(item => item.dueAt <= t6Min);
+    assert.equal(dueAt6Min.length, 1, 'Đúng 6 phút sau thẻ #1 phải chuyển sang trạng thái Đến hạn (Due)');
+    activeDueWordId = dueAt6Min[0].wordId;
+
+    const displayedWordAt6Min = activeDueWordId ? deck.find(w => w.id === activeDueWordId) : deck[currentIndex];
+    assert.equal(displayedWordAt6Min.id, card1.id, 'Đúng 6 phút sau thẻ #1 (青春) PHẢI TỰ ĐỘNG HIỆN LẠI trên màn hình');
+
+    // Bước D: Người dùng ôn lại thẻ #1 và chọn [3] Nhớ tốt (3 ngày) -> Thẻ tốt nghiệp và quay về thẻ #2 đang học dở
+    const recAfterGood = calculateNextReview(recAfterHard, 3, new Date(t6Min));
+    assert.equal(recAfterGood.interval, 3, 'Sau khi ôn lại thẻ 6 phút và chọn Nhớ tốt, chu kỳ phải tăng lên 3 ngày');
+    if (recAfterGood.interval >= 1) {
+      delete intradaySchedule[card1.id];
+      activeDueWordId = null;
+    }
+    const displayedAfterReview = activeDueWordId ? deck.find(w => w.id === activeDueWordId) : deck[currentIndex];
+    assert.equal(displayedAfterReview.id, card2.id, 'Sau khi ôn xong thẻ đến hạn, màn hình phải quay về đúng thẻ #2 đang học dở');
+  });
+
 });

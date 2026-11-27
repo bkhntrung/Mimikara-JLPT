@@ -26,7 +26,8 @@ import { speakJapanese, stopSpeech } from '../utils/audio';
 import { 
   previewNextIntervals, 
   getRetrievability, 
-  formatIntervalLabel 
+  formatIntervalLabel,
+  formatCountdownMMSS
 } from '../utils/srs';
 import { formatRelatedRuby, makeRubyCloze, formatExampleMeaning } from '../utils/text';
 
@@ -107,7 +108,12 @@ export default function FlashcardDeck({
   onSwitchToQuiz,
   onSwitchToCloze,
   onUndo,
-  canUndo = false
+  canUndo = false,
+  activeDueWord = null,
+  activeDueEntry = null,
+  pendingLearningList = [],
+  dueLearningCount = 0,
+  onReviewScheduledNow
 }) {
   // Chế độ thẻ: 'context' (Thẻ Ngữ Cảnh / Cloze - Khuyên dùng) hoặc 'vocab' (Thẻ Chữ Hán / Kanji Focus)
   const [cardMode, setCardMode] = useState(() => {
@@ -132,7 +138,7 @@ export default function FlashcardDeck({
     }, 300);
   };
 
-  const currentWord = words[currentIndex];
+  const currentWord = activeDueWord || words[currentIndex];
 
   // Lưu lựa chọn cardMode & autoPlayAudio
   useEffect(() => {
@@ -266,7 +272,7 @@ export default function FlashcardDeck({
     (related.idioms?.length || 0) +
     (related.notes?.length || 0) > 0;
 
-  if (isSessionCompleted && words.length > 0) {
+  if (isSessionCompleted && words.length > 0 && !activeDueWord) {
     return (
       <div className="w-full max-w-xl mx-auto p-6 sm:p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-6 animate-fadeIn my-auto">
         <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-white shadow-lg shadow-orange-500/30">
@@ -280,6 +286,22 @@ export default function FlashcardDeck({
             Bạn đã ôn tập xong toàn bộ <b>{words.length} từ</b> trong phiên học này. Chu kỳ ghi nhớ đã được cập nhật thành công!
           </p>
         </div>
+
+        {pendingLearningList.length > 0 && (
+          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              ⏳ Đang chờ đến hạn ôn lại ({pendingLearningList.length} thẻ): <strong>{pendingLearningList[0].wordText}</strong> ({formatCountdownMMSS(pendingLearningList[0].remainingSeconds)})
+            </span>
+            {onReviewScheduledNow && (
+              <button
+                onClick={() => onReviewScheduledNow(pendingLearningList[0].wordId)}
+                className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold"
+              >
+                Ôn ngay
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
           {onUndo && canUndo && (
@@ -449,6 +471,63 @@ export default function FlashcardDeck({
         </div>
 
       </div>
+
+      {/* Thanh thông báo thẻ ĐẾN HẠN ÔN LẠI NGẮN HẠN (1 phút / 6 phút / 10 phút) tự động hiện lại */}
+      {activeDueWord && (
+        <div
+          data-testid="intraday-due-banner"
+          className="w-full mb-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 text-white flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold shadow-lg shadow-orange-500/20 animate-fadeIn"
+        >
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-lg bg-white/20 backdrop-blur-sm font-mono text-xs">
+              ⏰ ĐẾN HẠN ÔN LẠI ({activeDueEntry?.intervalLabel || '6 phút'})
+            </span>
+            <span>
+              Thẻ <strong className="font-japanese underline decoration-white/60">{activeDueWord.word}</strong> đã hết thời gian chờ {activeDueEntry?.intervalLabel || '6 phút'} và tự động hiện lại!
+            </span>
+          </div>
+          {dueLearningCount > 1 && (
+            <span className="px-2 py-0.5 rounded-full bg-black/20 text-[11px]">
+              +{dueLearningCount - 1} thẻ đến hạn khác đang chờ
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Thanh đếm ngược thời gian thực khi có thẻ đang chờ ôn lại (1 phút / 6 phút / 10 phút) */}
+      {pendingLearningList.length > 0 && !activeDueWord && (
+        <div
+          data-testid="intraday-countdown-banner"
+          className="w-full mb-3 px-4 py-2.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm animate-fadeIn"
+        >
+          <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-semibold flex-wrap">
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-200/80 dark:bg-amber-800 text-amber-900 dark:text-amber-100 text-[11px] font-bold animate-pulse">
+              ⏳
+            </span>
+            <span>
+              Hẹn giờ ôn lại ({pendingLearningList.length} thẻ):{' '}
+              <strong className="font-japanese text-amber-900 dark:text-amber-100">
+                {pendingLearningList[0].wordText}
+              </strong>{' '}
+              ({pendingLearningList[0].intervalLabel}) — tự động hiện lại sau{' '}
+              <span
+                data-testid="intraday-countdown-timer"
+                className="font-mono font-bold px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900 text-amber-900 dark:text-amber-100"
+              >
+                {formatCountdownMMSS(pendingLearningList[0].remainingSeconds)}
+              </span>
+            </span>
+          </div>
+          {onReviewScheduledNow && (
+            <button
+              onClick={() => onReviewScheduledNow(pendingLearningList[0].wordId)}
+              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shadow-sm transition-all active:scale-95"
+            >
+              Ôn ngay
+            </button>
+          )}
+        </div>
+      )}
 
       {/* 3D Flashcard Container */}
       <div 
