@@ -37,7 +37,8 @@ export default function ClozeQuiz({
   srsRecords = {},
   starredSet = new Set(),
   onSwitchToFlashcard,
-  onSelectUnit
+  onSelectUnit,
+  isActive = true
 }) {
   // 3 Chế độ bài tập điền khuyết:
   // 1. 'combined': ⚡ Kết hợp Câu & Cụm (Mặc định)
@@ -217,6 +218,7 @@ export default function ClozeQuiz({
   // Keyboard navigation for Cloze Quiz (1-4, A-D, Enter, Space, H for hint)
   useEffect(() => {
     const handleClozeKeys = (e) => {
+      if (!isActive || e.ctrlKey || e.altKey || e.metaKey) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
       if (!isAnswered && currentQ?.options) {
@@ -243,7 +245,7 @@ export default function ClozeQuiz({
 
     window.addEventListener('keydown', handleClozeKeys);
     return () => window.removeEventListener('keydown', handleClozeKeys);
-  }, [isAnswered, currentQ]);
+  }, [isActive, isAnswered, currentQ]);
 
   const handleRestart = () => {
     let fresh = [];

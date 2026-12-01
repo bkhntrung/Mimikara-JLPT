@@ -34,7 +34,8 @@ export default function QuizMode({
   srsRecords = {},
   starredSet = new Set(),
   onSwitchToFlashcard,
-  onSelectUnit
+  onSelectUnit,
+  isActive = true
 }) {
   // 5 Chế độ trắc nghiệm:
   // 1. 'kanji_to_reading': Kanji -> Cách đọc Hiragana (JLPT Mondai 1)
@@ -147,10 +148,9 @@ export default function QuizMode({
     }
   }, [currentQ]);
 
-  // Góc hỏi hiện tại (nếu ở chế độ 'all_angles', lấy theo từng câu hỏi)
-  const activeDirection = direction === 'all_angles' 
-    ? (currentQ?.questionAngle || currentQ?.mode || 'kanji_to_meaning') 
-    : direction;
+  // Góc hỏi hiện tại: câu có questionAngle riêng (Đa chiều, từ không có Kanji) thì lấy theo câu
+  const activeDirection = currentQ?.questionAngle
+    || (direction === 'all_angles' ? 'kanji_to_meaning' : direction);
 
   const handleSelectOption = (option) => {
     if (isAnswered || !currentQ) return;
@@ -213,6 +213,7 @@ export default function QuizMode({
   // Keyboard navigation inside Quiz Mode (1-4, A-D, Enter, Space)
   useEffect(() => {
     const handleQuizKeys = (e) => {
+      if (!isActive || e.ctrlKey || e.altKey || e.metaKey) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
       if (!isAnswered && currentQ?.options) {
@@ -236,7 +237,7 @@ export default function QuizMode({
 
     window.addEventListener('keydown', handleQuizKeys);
     return () => window.removeEventListener('keydown', handleQuizKeys);
-  }, [isAnswered, currentQ, activeDirection]);
+  }, [isActive, isAnswered, currentQ, activeDirection]);
 
   const handleRestart = () => {
     const fresh = buildQuizQuestions(unitPool, allWords, direction, {

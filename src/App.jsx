@@ -33,6 +33,19 @@ const DATASETS = {
   N3: mimikaraN3
 };
 
+const FURIGANA_MODES = ['show', 'hover', 'hide'];
+const SOUND_SPEEDS = [0.8, 1.0, 1.2];
+const getUnitKey = (level) => `mimikara_${level.toLowerCase()}_unit`;
+
+// Unit đang học gần nhất của một cấp độ (0 = tất cả Unit)
+function loadSavedUnit(level) {
+  const raw = localStorage.getItem(getUnitKey(level));
+  if (raw === null) return 1;
+  const unit = Number(raw);
+  const units = DATASETS[level]?.unitSummaries || [];
+  return unit === 0 || units.some(u => u.unit === unit) ? unit : 1;
+}
+
 export default function App() {
   // Level State: 'N1' | 'N2' | 'N3'
   const [currentLevel, setCurrentLevel] = useState(() => {
@@ -44,19 +57,35 @@ export default function App() {
   const unitSummaries = activeData.unitSummaries || [];
 
   // App States
-  const [currentUnit, setCurrentUnit] = useState(1); // Default to Unit 1
+  const [currentUnit, setCurrentUnit] = useState(() => loadSavedUnit(currentLevel));
   const [studyMode, setStudyMode] = useState('flashcard'); // 'flashcard', 'quiz', 'cloze', 'dictionary'
+  // Bài tập đã mở thì giữ nguyên (chỉ ẩn đi) để chuyển chế độ rồi quay lại không mất bài làm dở
+  const [openedExercises, setOpenedExercises] = useState({ quiz: false, cloze: false });
+  useEffect(() => {
+    if (studyMode === 'quiz' || studyMode === 'cloze') {
+      setOpenedExercises(prev => (prev[studyMode] ? prev : { ...prev, [studyMode]: true }));
+    }
+  }, [studyMode]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [furiganaMode, setFuriganaMode] = useState('show'); // 'show', 'hover', 'hide'
-  const [soundSpeed, setSoundSpeed] = useState(1.0);
+  const [furiganaMode, setFuriganaMode] = useState(() => {
+    const saved = localStorage.getItem('mimikara_furigana_mode');
+    return FURIGANA_MODES.includes(saved) ? saved : 'show';
+  });
+  const [soundSpeed, setSoundSpeed] = useState(() => {
+    const saved = Number(localStorage.getItem('mimikara_sound_speed'));
+    return SOUND_SPEEDS.includes(saved) ? saved : 1.0;
+  });
   const [isShuffled, setIsShuffled] = useState(false);
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [isSmartSRSSort, setIsSmartSRSSort] = useState(false);
 
   const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem('mimikara_dark_mode') === 'true' || 
-      window.matchMedia('(prefers-color-scheme: dark)').matches;
+    // Lựa chọn của người dùng được ưu tiên; chưa chọn lần nào thì theo hệ điều hành
+    const saved = localStorage.getItem('mimikara_dark_mode');
+    return saved !== null
+      ? saved === 'true'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
 
   // SRS and Starred storage isolated per level
@@ -204,6 +233,16 @@ export default function App() {
     };
   }, []);
 
+  // Ghi nhớ Unit, Furigana và tốc độ đọc cho lần mở sau
+  useEffect(() => {
+    localStorage.setItem(getUnitKey(currentLevel), currentUnit);
+  }, [currentLevel, currentUnit]);
+
+  useEffect(() => {
+    localStorage.setItem('mimikara_furigana_mode', furiganaMode);
+    localStorage.setItem('mimikara_sound_speed', soundSpeed);
+  }, [furiganaMode, soundSpeed]);
+
   // Sync dark mode class
   useEffect(() => {
     if (darkMode) {
@@ -221,7 +260,7 @@ export default function App() {
     setCurrentLevel(lvl);
     currentLevelRef.current = lvl;
     localStorage.setItem('mimikara_level', lvl);
-    setCurrentUnit(1);
+    setCurrentUnit(loadSavedUnit(lvl));
     setCurrentIndex(0);
     setIsFlipped(false);
     setIsShuffled(false);
@@ -840,8 +879,10 @@ export default function App() {
           />
         )}
 
-        {studyMode === 'quiz' && (
+        {(studyMode === 'quiz' || openedExercises.quiz) && (
+          <div className={studyMode === 'quiz' ? 'contents' : 'hidden'}>
           <QuizMode
+            isActive={studyMode === 'quiz' && !isTabLocked && !isStatsOpen && !isShortcutOpen}
             allWords={allWords}
             currentUnit={currentUnit}
             currentLevel={currentLevel}
@@ -853,10 +894,13 @@ export default function App() {
             onSwitchToFlashcard={() => setStudyMode('flashcard')}
             onSelectUnit={setCurrentUnit}
           />
+          </div>
         )}
 
-        {studyMode === 'cloze' && (
+        {(studyMode === 'cloze' || openedExercises.cloze) && (
+          <div className={studyMode === 'cloze' ? 'contents' : 'hidden'}>
           <ClozeQuiz
+            isActive={studyMode === 'cloze' && !isTabLocked && !isStatsOpen && !isShortcutOpen}
             allWords={allWords}
             currentUnit={currentUnit}
             currentLevel={currentLevel}
@@ -868,6 +912,7 @@ export default function App() {
             onSwitchToFlashcard={() => setStudyMode('flashcard')}
             onSelectUnit={setCurrentUnit}
           />
+          </div>
         )}
 
         {studyMode === 'dictionary' && (

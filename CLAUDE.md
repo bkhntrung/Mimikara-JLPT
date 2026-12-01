@@ -39,7 +39,7 @@ Many state values are mirrored into refs (`srsRecordsRef`, `activeWordsRef`, `ac
 - `text.js`: ruby/furigana handling. `makeRubyCloze` blanks out a target word without breaking surrounding `<ruby>`; `formatRelatedRuby` replaces the `―`/`＿` placeholder in related items with the head word.
 - `tabSync.js`: allows only one active tab (heartbeat + BroadcastChannel + storage events); other tabs are locked by `TabConflictModal`. The manager is created once per tab and must survive level switches.
 
-**Storage keys**: `mimikara_{n1|n2|n3}_{srs_records|starred}` plus global `mimikara_*` settings. Word `id`s are unique only within a level (and not contiguous in N3), so anything keyed by word id must also be scoped by level. `tabSync.js` matches the SRS and starred keys by regex.
+**Storage keys**: `mimikara_{n1|n2|n3}_{srs_records|starred}` plus `mimikara_{level}_unit` (last unit) and global `mimikara_*` settings. Word `id`s are unique only within a level (and not contiguous in N3), so anything keyed by word id must also be scoped by level. `tabSync.js` matches the SRS and starred keys by regex.
 
 **Colours:** `tailwind.config.js` overrides Tailwind's default palettes (`slate`, `indigo`, `rose`, …, `white`), so class names do not mean stock Tailwind colours (`indigo` is a fresh sea blue). `slate-400/500` and every `*-500` use CSS variables in `src/index.css` that differ between light and dark. Change the theme there, not per component.
 
@@ -49,7 +49,7 @@ Many state values are mirrored into refs (`srsRecordsRef`, `activeWordsRef`, `ac
 - **Stable queue:** `activeWords` deliberately does not depend on `srsRecords`, so the order does not shift mid-session; bump `srsQueueVersion` to re-sort.
 - **Due cards:** everything is derived from `srsRecords[id].nextReview`; there is no separate stored schedule. Due cards are level-wide, not limited to the current unit. 1/6/10-minute cards pop up by themselves (never while the card is flipped); day-level cards appear as a count banner whose button starts a due session (`isDueSessionRef`). `activeDueWord` overrides `words[currentIndex]`, and afterwards the deck returns to where it was. "Để sau" (or navigating) defers the card until it is rated again or the app reloads.
 - **Undo:** any new state changed by rating must also be snapshotted in the undo entry and restored in `handleUndo`.
-- **Fixed quiz pools:** one question per word in the unit (N1 Unit 1 = exactly 100), in the same target order across question types so switching type keeps the current word. Scope filters, session limits, and retry insertion were removed from the quiz components; the helpers remain in `quizHelper.js` and are still tested, but tests assert the components do not use them.
+- **Fixed quiz pools:** one question per word in the unit (N1 Unit 1 = exactly 100), in the same target order across question types so switching type keeps the current word. Words without kanji stay in the reading quiz but carry `questionAngle: 'kanji_to_meaning'`, because their reading would be visible; render from `activeDirection`, not `direction`. Distractors never share a word, reading, or meaning with another option. Opened quizzes stay mounted (hidden) to keep progress, so their key handlers must respect `isActive`. Scope filters, session limits, and retry insertion were removed from the quiz components; the helpers remain in `quizHelper.js` and are still tested, but tests assert the components do not use them.
 - **Audio:** call `stopSpeech()` on card, mode, and level changes so audio doesn't leak the answer.
 
 ### Data (`src/data/mimikara_n{1,2,3}.json`)
@@ -58,7 +58,7 @@ Shape: `{ unitSummaries, vocabulary: [{ id, unit, word, reading, wordHtml, hanvi
 
 ## Tests
 
-`tests/srs.test.js` and `tests/srs_review.test.js` cover the scheduler, due queue, and backup. New test files must be added to the `test` script in `package.json`. `tests/app_audit.test.js` audits the datasets and question generation, and **also asserts on literal source strings** in JSX, CSS, `index.html`, `tailwind.config.js`, and `serve.cjs` (identifier names, class names, Vietnamese labels). A pure rename or restyle can therefore fail tests; update the assertion only if the behaviour it guards is still preserved. It also checks that every React hook used in a JSX file is imported. Because components are never rendered in tests, verify UI changes in a browser too.
+`tests/quiz_quality.test.js` checks every generated question. `tests/srs.test.js` and `tests/srs_review.test.js` cover the scheduler, due queue, and backup. New test files must be added to the `test` script in `package.json`. `tests/app_audit.test.js` audits the datasets and question generation, and **also asserts on literal source strings** in JSX, CSS, `index.html`, `tailwind.config.js`, and `serve.cjs` (identifier names, class names, Vietnamese labels). A pure rename or restyle can therefore fail tests; update the assertion only if the behaviour it guards is still preserved. It also checks that every React hook used in a JSX file is imported. Because components are never rendered in tests, verify UI changes in a browser too.
 
 ## Other agent rules
 

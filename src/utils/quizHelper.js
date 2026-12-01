@@ -195,6 +195,18 @@ export function interleaveQuestionsByTarget(questions = []) {
   return result;
 }
 
+const hasKanji = (word) => /[\u4E00-\u9FFF]/.test(word || '');
+
+// Hai từ trùng mặt chữ, cách đọc hoặc nghĩa thì không thể cùng là phương án của một câu hỏi
+function isSameAnswer(a, b) {
+  const meaningA = (a.meanings || []).join(';');
+  return Boolean(
+    (a.word && a.word === b.word) ||
+    (a.reading && a.reading === b.reading) ||
+    (meaningA && meaningA === (b.meanings || []).join(';'))
+  );
+}
+
 /**
  * Lấy danh sách từ gây nhiễu (distractors) thông minh
  * Ưu tiên các từ cùng Unit, độ dài tương đồng và thuộc tính từ vựng gần gũi
@@ -222,10 +234,11 @@ export function getSmartDistractors(targetWord, unitWords = [], allWords = [], c
 
   const selected = [];
   const selectedIds = new Set([targetId]);
+  const isUsable = (w) => !selectedIds.has(w.id) && ![targetWord, ...selected].some(s => isSameAnswer(s, w));
 
   for (const w of sortedSameUnit) {
     if (selected.length >= count) break;
-    if (!selectedIds.has(w.id)) {
+    if (isUsable(w)) {
       selected.push(w);
       selectedIds.add(w.id);
     }
@@ -243,6 +256,7 @@ export function getSmartDistractors(targetWord, unitWords = [], allWords = [], c
 
     for (const w of sortedAll) {
       if (selected.length >= count) break;
+      if (!isUsable(w)) continue;
       selected.push(w);
       selectedIds.add(w.id);
     }
@@ -520,6 +534,8 @@ export function buildQuizQuestions(unitWords, allWords, mode = 'kanji_to_meaning
       if (idx % 4 === 3 && relationItem && relationItem.text) {
         angle = 'synonym_antonym';
       }
+      // Từ không có Kanji thì mặt chữ đã là cách đọc, hỏi nghĩa để không lộ đáp án
+      if (angle === 'kanji_to_reading' && !hasKanji(target.word)) angle = 'kanji_to_meaning';
 
       if (angle === 'kanji_to_reading') {
         const dist = getSmartDistractors(target, unitWords, allWords, 3);
@@ -696,10 +712,16 @@ export function buildQuizQuestions(unitWords, allWords, mode = 'kanji_to_meaning
     const distractors = getSmartDistractors(target, unitWords, allWords, 3);
     const optionsList = [target, ...distractors].sort(() => Math.random() - 0.5);
 
+    // Từ không có Kanji thì mặt chữ đã là cách đọc: vẫn giữ đủ số câu của Unit nhưng chuyển sang hỏi nghĩa
+    const angleOverride = mode === 'kanji_to_reading' && !hasKanji(target.word)
+      ? { questionAngle: 'kanji_to_meaning' }
+      : {};
+
     questions.push({
       id: `quiz_${target.id}`,
       target,
       mode,
+      ...angleOverride,
       options: optionsList
     });
 
@@ -713,6 +735,7 @@ export function buildQuizQuestions(unitWords, allWords, mode = 'kanji_to_meaning
           target,
           mode,
           isAdaptiveRepeat: true,
+          ...angleOverride,
           options: [target, ...repeatDistractors].sort(() => Math.random() - 0.5)
         });
       }
