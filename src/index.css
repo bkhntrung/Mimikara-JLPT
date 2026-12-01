@@ -3,6 +3,19 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --slate-400: 82 106 120;
+    --slate-500: 72 96 110;
+    --tone-500: 40%;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --slate-400: 164 187 199;
+    --slate-500: 150 174 187;
+    --tone-500: 60%;
+  }
+
   body {
     @apply antialiased text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-950 font-sans transition-colors duration-300;
   }
@@ -42,14 +55,14 @@ rt {
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  color: #4f46e5;
+  color: theme('colors.indigo.600 / 100%');
   text-align: center;
   white-space: nowrap;
   user-select: none;
 }
 
 .dark rt {
-  color: #a5b4fc;
+  color: theme('colors.indigo.300 / 100%');
 }
 
 /* Hide fallback parenthesis in browsers */
@@ -68,8 +81,8 @@ rp {
 /* Cloze Deletion Styling (Theo chuẩn chuyên gia nghiên cứu nhận thức từ Gemini) */
 .cloze {
   font-weight: 700;
-  color: #ff4757; /* Chữ màu đỏ cam để cảnh báo và kích thích phản xạ não bộ */
-  background-color: #f1f2f6; /* Nền xám nhạt để tách biệt khỏi câu */
+  color: theme('colors.rose.600 / 100%');
+  background-color: theme('colors.slate.100'); /* Nền xám nhạt để tách biệt khỏi câu */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -78,21 +91,21 @@ rp {
   padding: 2px 10px;
   margin: 0 4px;
   border-radius: 6px;
-  border-bottom: 2px dashed #ff4757;
+  border-bottom: 2px dashed theme('colors.rose.600 / 100%');
   letter-spacing: 0.05em;
 }
 
 .dark .cloze {
-  color: #ff6b81;
+  color: theme('colors.rose.300 / 100%');
   background-color: rgba(255, 255, 255, 0.08);
-  border-bottom: 2px dashed #ff6b81;
+  border-bottom: 2px dashed theme('colors.rose.300 / 100%');
 }
 
 /* Cloze Solved State on Back of Flashcard & Quiz */
 .cloze-solved {
   font-weight: 700;
-  color: #059669; /* Xanh ngọc nổi bật khi đã giải mã */
-  background-color: rgba(16, 185, 129, 0.12);
+  color: theme('colors.emerald.700 / 100%');
+  background-color: theme('colors.emerald.100 / 70%');
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -101,14 +114,14 @@ rp {
   padding: 2px 10px;
   margin: 0 4px;
   border-radius: 6px;
-  border-bottom: 2px solid #059669;
+  border-bottom: 2px solid theme('colors.emerald.700 / 100%');
   letter-spacing: 0.02em;
 }
 
 .dark .cloze-solved {
-  color: #34d399;
-  background-color: rgba(52, 211, 153, 0.16);
-  border-bottom: 2px solid #34d399;
+  color: theme('colors.emerald.300 / 100%');
+  background-color: theme('colors.emerald.800 / 35%');
+  border-bottom: 2px solid theme('colors.emerald.300 / 100%');
 }
 
 /* Furigana hidden mode */
