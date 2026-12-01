@@ -44034,8 +44034,8 @@
       "examples": [
         {
           "seq": 1,
-          "japanese": "日本記録を樹立した野村選手は来月世界記録に挑む。",
-          "rubyHtml": "<ruby>日本記録<rp>（</rp><rt>にほんきろく</rt><rp>）</rp></ruby>を<ruby>樹立<rp>（</rp><rt>じゅりつ</rt><rp>）</rp></ruby>した<ruby>野村選手<rp>（</rp><rt>のむらせんしゅ</rt><rp>）</rp></ruby>は<ruby>来月<rp>（</rp><rt>らいげつ</rt><rp>）</rp></ruby><ruby>世界記録<rp>（</rp><rt>せかいきろく</rt><rp>）</rp></ruby>に<ruby>挑<rp>（</rp><rt>いど</rt><rp>）</rp></ruby>む。",
+          "japanese": "日本記録を樹立した野村選手は、来月、世界記録に挑む。",
+          "rubyHtml": "<ruby>日本記録<rp>（</rp><rt>にほんきろく</rt><rp>）</rp></ruby>を<ruby>樹立<rp>（</rp><rt>じゅりつ</rt><rp>）</rp></ruby>した<ruby>野村選手<rp>（</rp><rt>のむらせんしゅ</rt><rp>）</rp></ruby>は、<ruby>来月<rp>（</rp><rt>らいげつ</rt><rp>）</rp></ruby>、<ruby>世界記録<rp>（</rp><rt>せかいきろく</rt><rp>）</rp></ruby>に<ruby>挑<rp>（</rp><rt>いど</rt><rp>）</rp></ruby>む。",
           "meaning": "Vận động viên Nomura, người vừa lập kỷ lục Nhật Bản, sẽ thách thức kỷ lục thế giới vào tháng sau."
         },
         {
@@ -65433,8 +65433,8 @@
       "examples": [
         {
           "seq": 1,
-          "japanese": "手のひらを翻してみる。",
-          "rubyHtml": "<ruby>手<rp>（</rp><rt>て</rt><rp>）</rp></ruby>のひらを<ruby>翻<rp>（</rp><rt>ひるがえ</rt><rp>）</rp></ruby>してみる。",
+          "japanese": "手のひらを翻して見る。",
+          "rubyHtml": "<ruby>手<rp>（</rp><rt>て</rt><rp>）</rp></ruby>のひらを<ruby>翻<rp>（</rp><rt>ひるがえ</rt><rp>）</rp></ruby>して<ruby>見<rp>（</rp><rt>み</rt><rp>）</rp></ruby>る。",
           "meaning": "Thử lật bàn tay lại."
         },
         {
