@@ -9,24 +9,9 @@ cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 goto :NO_NODE
 
-if not exist "dist" goto :BUILD_DIST
-goto :START_SERVER
-
-:BUILD_DIST
-if not exist "node_modules" goto :INSTALL_DEPS
-goto :DO_BUILD
-
-:INSTALL_DEPS
-echo [*] Lan dau khoi chay: Dang cai dat thu vien can thiet...
-call npm install
-if errorlevel 1 goto :NPM_ERROR
-
-:DO_BUILD
-echo [*] Dang bien dich ma nguon giao dien ung dung...
-call npm run build
+node scripts\ensure-build.cjs
 if errorlevel 1 goto :BUILD_ERROR
 
-:START_SERVER
 node serve.cjs --open
 if errorlevel 1 goto :SERVER_ERROR
 goto :END
@@ -44,18 +29,11 @@ echo.
 pause
 exit /b 1
 
-:NPM_ERROR
-color 0C
-echo.
-echo [!] Loi trong qua trinh cai dat thu vien npm!
-echo [*] Vui long kiem tra ket noi mang va thu lai.
-pause
-exit /b 1
-
 :BUILD_ERROR
 color 0C
 echo.
-echo [!] Loi khi bien dich ma nguon ung dung (npm run build)!
+echo [!] Khong the cai dat hoac bien dich ung dung!
+echo [*] Vui long kiem tra ket noi mang va thu lai.
 pause
 exit /b 1
 

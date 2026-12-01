@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/ensure-build.cjs --stamp",
     "preview": "vite preview",
     "export:anki": "node scripts/export_anki.js",
-    "test": "node --test tests/srs.test.js tests/app_audit.test.js tests/srs_review.test.js tests/quiz_quality.test.js tests/shuffle.test.js"
+    "test": "node --test tests/srs.test.js tests/app_audit.test.js tests/srs_review.test.js tests/quiz_quality.test.js tests/shuffle.test.js tests/ensure_build.test.js"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
