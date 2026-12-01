@@ -14,7 +14,7 @@ npm run dev            # Vite dev server, port 3000
 npm run build          # output to dist/
 node serve.cjs         # serve dist/ on port 4173; add --open to launch a browser
 npm test               # full suite (node:test, no browser/DOM needed)
-npm run export:anki    # regenerate anki_exports/*.tsv from src/data
+npm run export:anki    # generate anki_exports/*.tsv from src/data
 
 # Single file / single test
 node --test tests/srs.test.js
@@ -54,7 +54,7 @@ Many state values are mirrored into refs (`srsRecordsRef`, `activeWordsRef`, `ac
 
 ### Data (`src/data/mimikara_n{1,2,3}.json`)
 
-Shape: `{ unitSummaries, vocabulary: [{ id, unit, word, reading, wordHtml, hanviet, meanings[], examples[{ japanese, rubyHtml, meaning }], related{ compounds, collocations, synonyms, antonyms, relatedWords, idioms, notes } }] }`. Each level is a separate lazily loaded chunk: `src/data/levels.js` caches loaded levels in `DATASETS`, `main.jsx` loads the saved level before rendering, and `handleSelectLevel` is async. Files are large; query them with a Node script instead of reading them whole. Kanji in `rubyHtml` must be wrapped in `<ruby>`, and HTML entities are not allowed (audited by tests). `scripts/check_related_rubies.cjs` reports unwrapped kanji; `clean_datasets.cjs` and `fix_missing_rubies.cjs` rewrite the data files in place. After changing data, re-run `npm run export:anki`.
+Shape: `{ unitSummaries, vocabulary: [{ id, unit, word, reading, wordHtml, hanviet, meanings[], examples[{ japanese, rubyHtml, meaning }], related{ compounds, collocations, synonyms, antonyms, relatedWords, idioms, notes } }] }`. Each level is a separate lazily loaded chunk: `src/data/levels.js` caches loaded levels in `DATASETS`, `main.jsx` loads the saved level before rendering, and `handleSelectLevel` is async. Files are large; query them with a Node script instead of reading them whole. Kanji in `rubyHtml` must be wrapped in `<ruby>`, and HTML entities are not allowed (audited by tests). `scripts/check_related_rubies.cjs` reports unwrapped kanji; `clean_datasets.cjs` and `fix_missing_rubies.cjs` rewrite the data files in place. The Anki `.tsv` files are generated and git-ignored.
 
 ## Tests
 
@@ -62,4 +62,4 @@ Shape: `{ unitSummaries, vocabulary: [{ id, unit, word, reading, wordHtml, hanvi
 
 ## Other agent rules
 
-`.agents/rules/argon4-orchestration.md` describes a Gemini-specific architect/executor workflow (plan, implement, get `node --test` to 100% pass, check `npm run build`, write a `.log` report). The root `*.log` files are reports from that workflow, not runtime logs.
+`.agents/rules/argon4-orchestration.md` describes a Gemini-specific architect/executor workflow (plan, implement, get `node --test` to 100% pass, check `npm run build`, write a `.log` report).

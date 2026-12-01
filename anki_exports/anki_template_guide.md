@@ -1,6 +1,6 @@
 # Hướng dẫn Nhập (Import) Bộ Thẻ Mimikara vào Anki
 
-Tất cả 3,201 từ vựng (N3, N2, N1) đã được chuyển đổi sẵn sang file định dạng chuẩn Anki TSV tại thư mục `anki_exports/`:
+Tất cả 3,201 từ vựng (N3, N2, N1) được chuyển sang file định dạng chuẩn Anki TSV. Chạy `npm run export:anki` để tạo các file sau trong thư mục `anki_exports/` (hoặc xuất từng cấp độ trong ⚙️ Cài đặt):
 - `mimikara_n1_anki.tsv` (1,170 từ N1)
 - `mimikara_n2_anki.tsv` (1,160 từ N2)
 - `mimikara_n3_anki.tsv` (871 từ N3)
