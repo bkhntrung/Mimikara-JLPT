@@ -25,7 +25,6 @@ import {
 import { speakJapanese, stopSpeech } from '../utils/audio';
 import { 
   previewNextIntervals, 
-  getRetrievability, 
   formatIntervalLabel,
   formatCountdownMMSS
 } from '../utils/srs';
@@ -101,8 +100,7 @@ export default function FlashcardDeck({
   isFlipped,
   onToggleFlip,
   onShuffle,
-  isSmartSRSSort = false,
-  onToggleSmartSRS,
+  isShuffled = false,
   isSessionCompleted = false,
   onRestartSession,
   onSwitchToQuiz,
@@ -228,12 +226,6 @@ export default function FlashcardDeck({
     return previewNextIntervals(srsInfo);
   }, [srsInfo]);
 
-  const isLearnedCard = srsInfo && srsInfo.state !== 'new' && !!srsInfo.lastReviewed;
-  const currentRetention = useMemo(() => {
-    if (!isLearnedCard) return 0;
-    return Math.round(getRetrievability(srsInfo) * 100);
-  }, [srsInfo, isLearnedCard]);
-
   const clozeData = useMemo(() => getClozeData(currentWord), [currentWord]);
 
   const handleSpeak = (text, e) => {
@@ -246,15 +238,15 @@ export default function FlashcardDeck({
   const getSRSBadge = () => {
     switch (srsStage) {
       case 'again':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">Cần ôn lại</span>;
+        return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">Cần ôn lại</span>;
       case 'hard':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">Khó</span>;
+        return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">Khó</span>;
       case 'good':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">Đã nhớ</span>;
+        return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">Đã nhớ</span>;
       case 'easy':
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">Rất vững</span>;
+        return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">Rất vững</span>;
       default:
-        return <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Từ mới</span>;
+        return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Từ mới</span>;
     }
   };
 
@@ -282,7 +274,7 @@ export default function FlashcardDeck({
       <span>🔔 Có <strong>{dueReviewCount} từ</strong> đã học đến hạn ôn lại trong cấp độ này</span>
       <button
         onClick={onStartDueReview}
-        className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shadow-sm transition-all active:scale-95"
+        className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95"
       >
         Ôn ngay
       </button>
@@ -367,21 +359,26 @@ export default function FlashcardDeck({
             Unit {currentWord.unit} • #{currentWord.id}
           </span>
           {getSRSBadge()}
-          {isLearnedCard && (
-            <span 
-              className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center gap-1"
-              title={`Độ bền ký ức (Stability): ${srsInfo.stability || srsInfo.interval} ngày`}
-            >
-              🧠 Nhớ: {currentRetention}% • Chu kỳ: {formatIntervalLabel(srsInfo.interval)}
-            </span>
-          )}
           {srsInfo?.isLeech && (
             <span 
-              className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200 border border-rose-300 dark:border-rose-800 animate-pulse flex items-center gap-1"
+              className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-200 border border-rose-300 dark:border-rose-800 animate-pulse flex items-center gap-1"
               title={`Thẻ hay quên (Lapses >= 4 lần: ${srsInfo.lapses}) - Cần chú ý đặc biệt!`}
             >
               ⚠️ Hay quên ({srsInfo.lapses} lần)
             </span>
+          )}
+          {pendingLearningList.length > 0 && !activeDueWord && onReviewScheduledNow && (
+            <button
+              data-testid="intraday-countdown-banner"
+              onClick={() => onReviewScheduledNow(pendingLearningList[0].wordId)}
+              title={`"${pendingLearningList[0].wordText}" tự hiện lại khi hết giờ - Bấm để ôn ngay`}
+              className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors"
+            >
+              ⏳ {pendingLearningList.length} thẻ chờ{' '}
+              <span data-testid="intraday-countdown-timer" className="font-mono">
+                {formatCountdownMMSS(pendingLearningList[0].remainingSeconds)}
+              </span>
+            </button>
           )}
         </div>
 
@@ -398,7 +395,7 @@ export default function FlashcardDeck({
           >
             <BrainCircuit className="w-3.5 h-3.5" />
             <span>Thẻ Ngữ Cảnh</span>
-            <span className="text-[10px] px-1 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-500 font-mono">C</span>
+            <span className="text-xs px-1 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-500 font-mono">C</span>
           </button>
 
           <button
@@ -412,7 +409,7 @@ export default function FlashcardDeck({
           >
             <Type className="w-3.5 h-3.5" />
             <span>Thẻ Chữ Hán</span>
-            <span className="text-[10px] px-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono">C</span>
+            <span className="text-xs px-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono">C</span>
           </button>
         </div>
 
@@ -433,25 +430,15 @@ export default function FlashcardDeck({
             <span className="hidden md:inline">Tự phát âm</span>
           </button>
 
-          {onToggleSmartSRS && (
-            <button
-              onClick={onToggleSmartSRS}
-              title={isSmartSRSSort ? "Đang bật chế độ Ưu tiên SRS (từ cần ôn và sắp quên trước) - Bấm để tắt" : "Bật sắp xếp thông minh theo thuật toán SRS (ưu tiên từ cần ôn và sắp quên)"}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                isSmartSRSSort
-                  ? 'bg-orange-600 text-white shadow-sm hover:bg-orange-700'
-                  : 'text-slate-500 hover:text-orange-500 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Flame className={`w-3.5 h-3.5 ${isSmartSRSSort ? 'text-yellow-200 fill-yellow-200 animate-bounce' : 'text-orange-500'}`} />
-              <span className="hidden sm:inline">Ưu tiên SRS</span>
-            </button>
-          )}
-
           <button
             onClick={onShuffle}
-            title="Trộn ngẫu nhiên thứ tự từ vựng (Interleaving Practice)"
-            className="flex items-center gap-1 px-2 py-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            title={isShuffled ? 'Đang trộn ngẫu nhiên - Bấm để về thứ tự sách' : 'Trộn ngẫu nhiên thứ tự từ vựng'}
+            aria-pressed={isShuffled}
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg transition-colors ${
+              isShuffled
+                ? 'bg-indigo-600 text-white'
+                : 'text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
           >
             <Shuffle className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Trộn thẻ</span>
@@ -470,7 +457,7 @@ export default function FlashcardDeck({
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Hoàn tác</span>
-              <span className="text-[10px] px-1 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-500 font-mono">Z</span>
+              <span className="text-xs px-1 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-500 font-mono">Z</span>
             </button>
           )}
 
@@ -502,7 +489,7 @@ export default function FlashcardDeck({
               ⏰ ĐẾN HẠN ÔN LẠI ({activeDueEntry?.intervalLabel || formatIntervalLabel(srsInfo?.interval)})
             </span>
             {dueReviewCount > 1 && (
-              <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-900 text-[11px]">
+              <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-900 text-xs">
                 +{dueReviewCount - 1} thẻ đến hạn khác
               </span>
             )}
@@ -520,41 +507,6 @@ export default function FlashcardDeck({
 
       {dueReviewBanner}
 
-      {/* Thanh đếm ngược thời gian thực khi có thẻ đang chờ ôn lại (1 phút / 6 phút / 10 phút) */}
-      {pendingLearningList.length > 0 && !activeDueWord && (
-        <div
-          data-testid="intraday-countdown-banner"
-          className="w-full mb-3 px-4 py-2.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm animate-fadeIn"
-        >
-          <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-semibold flex-wrap">
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-200/80 dark:bg-amber-800 text-amber-900 dark:text-amber-100 text-[11px] font-bold animate-pulse">
-              ⏳
-            </span>
-            <span>
-              Hẹn giờ ôn lại ({pendingLearningList.length} thẻ):{' '}
-              <strong className="font-japanese text-amber-900 dark:text-amber-100">
-                {pendingLearningList[0].wordText}
-              </strong>{' '}
-              ({pendingLearningList[0].intervalLabel}) — tự động hiện lại sau{' '}
-              <span
-                data-testid="intraday-countdown-timer"
-                className="font-mono font-bold px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900 text-amber-900 dark:text-amber-100"
-              >
-                {formatCountdownMMSS(pendingLearningList[0].remainingSeconds)}
-              </span>
-            </span>
-          </div>
-          {onReviewScheduledNow && (
-            <button
-              onClick={() => onReviewScheduledNow(pendingLearningList[0].wordId)}
-              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shadow-sm transition-all active:scale-95"
-            >
-              Ôn ngay
-            </button>
-          )}
-        </div>
-      )}
-
       {/* 3D Flashcard Container */}
       <div 
         className="w-full min-h-[520px] sm:min-h-[540px] perspective-1000 cursor-pointer select-none"
@@ -571,16 +523,16 @@ export default function FlashcardDeck({
             {/* Front Top Row */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500">
+                <span className="text-xs font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500">
                   Thẻ số #{currentWord.id}
                 </span>
                 {cardMode === 'context' ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
                     <BrainCircuit className="w-3 h-3" />
                     <span>TRUY HỒI NGỮ CẢNH (CLOZE)</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                     <Type className="w-3 h-3" />
                     <span>NHẬN DIỆN MẶT CHỮ (KANJI)</span>
                   </span>
@@ -615,7 +567,7 @@ export default function FlashcardDeck({
 
                 {/* 2. Cloze Sentence in Japanese with .cloze Blank */}
                 <div className="w-full p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
-                  <div className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">
+                  <div className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">
                     Điền từ thích hợp vào chỗ trống
                   </div>
                   <p 
@@ -752,7 +704,7 @@ export default function FlashcardDeck({
               {clozeData?.hasSentence && (
                 <div className="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60 text-xs sm:text-sm space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                    <div className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Câu ví dụ hoàn chỉnh (Đã giải mã)</span>
                     </div>
@@ -780,7 +732,7 @@ export default function FlashcardDeck({
 
               {/* 2. Structured Meanings Section */}
               <div className="space-y-1.5 pt-1">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   Ý nghĩa tiếng Việt
                 </div>
                 <div className="space-y-1">
@@ -802,7 +754,7 @@ export default function FlashcardDeck({
               {/* 3. Collocations / Cụm từ đi kèm (連語 - Cốt lõi của Mimi Kara) */}
               {related.collocations?.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
                     <span>Cụm từ hay đi kèm (連語 Collocations - Mimi Kara)</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -827,7 +779,7 @@ export default function FlashcardDeck({
               {/* 4. Related Words (Synonyms, Antonyms, Compounds, Idioms) */}
               {hasRelated && (
                 <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Từ liên quan & Mở rộng ngữ nghĩa
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
@@ -935,7 +887,7 @@ export default function FlashcardDeck({
               {/* 5. Additional Example Sentences */}
               {currentWord.examples?.length > 1 && (
                 <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Các câu ví dụ khác ({currentWord.examples.length - 1})
                   </div>
                   <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
@@ -969,7 +921,7 @@ export default function FlashcardDeck({
             </div>
 
             {/* Back Footer Hint */}
-            <div className="text-center text-[11px] text-slate-400 dark:text-slate-500 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div className="text-center text-xs text-slate-400 dark:text-slate-500 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <span>Đánh giá mức độ nhớ bằng phím số <b>[1 - 4]</b></span>
               <span className="text-indigo-500 font-medium">Bấm Space để lật lại</span>
             </div>
@@ -986,9 +938,9 @@ export default function FlashcardDeck({
           disabled={isRatingPending}
           className="flex-1 max-w-[130px] flex flex-col items-center py-2 px-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 font-semibold text-xs transition-all hover:scale-105 active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <span className="text-[10px] opacity-75 font-mono">[1]</span>
+          <span className="text-xs opacity-75 font-mono">[1]</span>
           <span>Chưa nhớ</span>
-          <span className="text-[10px] font-medium opacity-80">{intervalsPreview[1]}</span>
+          <span className="text-xs font-medium opacity-80">{intervalsPreview[1]}</span>
         </button>
 
         <button
@@ -996,9 +948,9 @@ export default function FlashcardDeck({
           disabled={isRatingPending}
           className="flex-1 max-w-[130px] flex flex-col items-center py-2 px-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 font-semibold text-xs transition-all hover:scale-105 active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <span className="text-[10px] opacity-75 font-mono">[2]</span>
+          <span className="text-xs opacity-75 font-mono">[2]</span>
           <span>Hơi khó</span>
-          <span className="text-[10px] font-medium opacity-80">{intervalsPreview[2]}</span>
+          <span className="text-xs font-medium opacity-80">{intervalsPreview[2]}</span>
         </button>
 
         <button
@@ -1006,9 +958,9 @@ export default function FlashcardDeck({
           disabled={isRatingPending}
           className="flex-1 max-w-[130px] flex flex-col items-center py-2 px-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 font-semibold text-xs transition-all hover:scale-105 active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <span className="text-[10px] opacity-75 font-mono">[3]</span>
+          <span className="text-xs opacity-75 font-mono">[3]</span>
           <span>Nhớ tốt</span>
-          <span className="text-[10px] font-medium opacity-80">{intervalsPreview[3]}</span>
+          <span className="text-xs font-medium opacity-80">{intervalsPreview[3]}</span>
         </button>
 
         <button
@@ -1016,9 +968,9 @@ export default function FlashcardDeck({
           disabled={isRatingPending}
           className="flex-1 max-w-[130px] flex flex-col items-center py-2 px-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-900/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 font-semibold text-xs transition-all hover:scale-105 active:scale-95 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <span className="text-[10px] opacity-75 font-mono">[4]</span>
+          <span className="text-xs opacity-75 font-mono">[4]</span>
           <span>Rất vững</span>
-          <span className="text-[10px] font-medium opacity-80">{intervalsPreview[4]}</span>
+          <span className="text-xs font-medium opacity-80">{intervalsPreview[4]}</span>
         </button>
       </div>
 

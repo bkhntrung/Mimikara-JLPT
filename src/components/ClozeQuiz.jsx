@@ -20,11 +20,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { speakJapanese, stopSpeech } from '../utils/audio';
-import { 
-  buildClozeSentenceQuestions, 
-  buildClozeCollocationQuestions,
-  buildCombinedClozeQuestions
-} from '../utils/quizHelper';
+import { buildCombinedClozeQuestions } from '../utils/quizHelper';
 import { formatExampleMeaning } from '../utils/text';
 
 export default function ClozeQuiz({
@@ -40,12 +36,6 @@ export default function ClozeQuiz({
   onSelectUnit,
   isActive = true
 }) {
-  // 3 Chế độ bài tập điền khuyết:
-  // 1. 'combined': ⚡ Kết hợp Câu & Cụm (Mặc định)
-  // 2. 'sentence': Câu ví dụ thực tế
-  // 3. 'collocation': Cụm đi kèm 連語 / Từ ghép 合 / Thành ngữ
-  const [clozeType, setClozeType] = useState('combined');
-
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -64,102 +54,40 @@ export default function ClozeQuiz({
   srsRecordsRef.current = srsRecords;
   starredSetRef.current = starredSet;
 
-  // Refs theo dõi trạng thái trước đó để bảo lưu từ đang làm khi chuyển dạng bài tập (chống nhảy câu)
-  const currentWordIdRef = useRef(null);
-  const prevClozeTypeRef = useRef(clozeType);
-  const prevUnitRef = useRef(currentUnit);
-  const currentIndexRef = useRef(currentIndex);
-  currentIndexRef.current = currentIndex;
-
   const unitPool = useMemo(() => {
     return currentUnit === 0 
       ? allWords 
       : allWords.filter(w => w.unit === currentUnit);
   }, [allWords, currentUnit]);
 
-  // Kiểm tra xem trong unit hiện tại có từ nào có cụm từ đi kèm (compounds / collocations) không
-  const hasCollocationsInPool = useMemo(() => {
-    return unitPool.some(w => (w.related?.compounds?.length > 0) || (w.related?.collocations?.length > 0));
-  }, [unitPool]);
-
-  // Sinh danh sách câu hỏi dựa theo unitPool và clozeType (chuẩn 100 câu cho Unit)
+  // Mỗi từ một câu, xen kẽ câu ví dụ và cụm từ.
   // TÁCH BIỆT KHỎI srsRecords để khi click đáp án đồng bộ SRS KHÔNG LÀM RESET BÀI THI
+  const buildUnitQuestions = () => buildCombinedClozeQuestions(unitPool, allWords, {
+    expandAllExamples: false,
+    srsRecords: srsRecordsRef.current,
+    starredSet: starredSetRef.current,
+    studyScope: 'all',
+    strictPool: false
+  });
+
+  const resetProgress = () => {
+    setCurrentIndex(0);
+    setScore(0);
+    setStreak(0);
+    setIsCompleted(false);
+    setSelectedAnswer(null);
+    setIsAnswered(false);
+    setShowHint(false);
+    setWrongWordsMap({});
+  };
+
   useEffect(() => {
-    const isTypeOnlyChange = 
-      prevClozeTypeRef.current !== clozeType &&
-      prevUnitRef.current === currentUnit;
-
-    prevClozeTypeRef.current = clozeType;
-    prevUnitRef.current = currentUnit;
-
-    if (unitPool.length === 0) {
-      setQuestions([]);
-      setCurrentIndex(0);
-      setScore(0);
-      setStreak(0);
-      setIsCompleted(false);
-      setSelectedAnswer(null);
-      setIsAnswered(false);
-      setShowHint(false);
-      setWrongWordsMap({});
-      return;
-    }
-
-    let builtQuestions = [];
-    const clozeOptions = {
-      expandAllExamples: false, // Mỗi từ vựng tạo đúng 1 câu hỏi khuyết để có đúng 100 câu / unit
-      srsRecords: srsRecordsRef.current,
-      starredSet: starredSetRef.current,
-      studyScope: 'all',
-      strictPool: false
-    };
-
-    if (clozeType === 'sentence') {
-      builtQuestions = buildClozeSentenceQuestions(unitPool, allWords, clozeOptions);
-    } else if (clozeType === 'collocation') {
-      builtQuestions = buildClozeCollocationQuestions(unitPool, allWords, clozeOptions);
-    } else {
-      // 'combined'
-      builtQuestions = buildCombinedClozeQuestions(unitPool, allWords, clozeOptions);
-    }
-
+    const builtQuestions = buildUnitQuestions();
     setQuestions(builtQuestions);
-
-    if (isTypeOnlyChange) {
-      // Khi chỉ đổi dạng bài tập điền khuyết: Giữ nguyên từ vựng đang làm, CHỐNG NHẢY CÂU
-      const targetId = currentWordIdRef.current;
-      let nextIndex = 0;
-      if (targetId && builtQuestions.length > 0) {
-        const found = builtQuestions.findIndex(q => q.target?.id === targetId);
-        if (found !== -1) {
-          nextIndex = found;
-        } else {
-          nextIndex = Math.min(currentIndexRef.current, Math.max(0, builtQuestions.length - 1));
-        }
-      }
-      setCurrentIndex(nextIndex);
-      setSelectedAnswer(null);
-      setIsAnswered(false);
-      setShowHint(false);
-    } else {
-      setCurrentIndex(0);
-      setScore(0);
-      setStreak(0);
-      setIsCompleted(false);
-      setSelectedAnswer(null);
-      setIsAnswered(false);
-      setShowHint(false);
-      setWrongWordsMap({});
-    }
-  }, [unitPool, allWords, clozeType]);
+    resetProgress();
+  }, [unitPool, allWords]);
 
   const currentQ = questions[currentIndex];
-
-  useEffect(() => {
-    if (currentQ?.target?.id) {
-      currentWordIdRef.current = currentQ.target.id;
-    }
-  }, [currentQ]);
 
   const handleSelectOption = (option) => {
     if (isAnswered || !currentQ) return;
@@ -248,32 +176,8 @@ export default function ClozeQuiz({
   }, [isActive, isAnswered, currentQ]);
 
   const handleRestart = () => {
-    let fresh = [];
-    const clozeOptions = {
-      expandAllExamples: false,
-      srsRecords: srsRecordsRef.current,
-      starredSet: starredSetRef.current,
-      studyScope: 'all',
-      strictPool: false
-    };
-
-    if (clozeType === 'sentence') {
-      fresh = buildClozeSentenceQuestions(unitPool, allWords, clozeOptions);
-    } else if (clozeType === 'collocation') {
-      fresh = buildClozeCollocationQuestions(unitPool, allWords, clozeOptions);
-    } else {
-      fresh = buildCombinedClozeQuestions(unitPool, allWords, clozeOptions);
-    }
-
-    setQuestions(fresh);
-    setCurrentIndex(0);
-    setScore(0);
-    setStreak(0);
-    setIsCompleted(false);
-    setSelectedAnswer(null);
-    setIsAnswered(false);
-    setShowHint(false);
-    setWrongWordsMap({});
+    setQuestions(buildUnitQuestions());
+    resetProgress();
   };
 
   // Luyện riêng các từ đã trả lời sai trong lượt này
@@ -281,28 +185,8 @@ export default function ClozeQuiz({
     const wrongList = Object.values(wrongWordsMap);
     if (wrongList.length === 0) return;
 
-    let retryPool = [];
-    if (clozeType === 'sentence') {
-      retryPool = buildClozeSentenceQuestions(wrongList, allWords, { expandAllExamples: true });
-    } else if (clozeType === 'collocation') {
-      retryPool = buildClozeCollocationQuestions(wrongList, allWords, { strictPool: true });
-    } else {
-      retryPool = buildCombinedClozeQuestions(wrongList, allWords, { expandAllExamples: true, strictPool: true });
-    }
-
-    if (retryPool.length === 0) {
-      retryPool = buildClozeSentenceQuestions(wrongList, allWords, { expandAllExamples: true });
-    }
-
-    setQuestions(retryPool);
-    setCurrentIndex(0);
-    setScore(0);
-    setStreak(0);
-    setIsCompleted(false);
-    setSelectedAnswer(null);
-    setIsAnswered(false);
-    setShowHint(false);
-    setWrongWordsMap({});
+    setQuestions(buildCombinedClozeQuestions(wrongList, allWords, { expandAllExamples: true, strictPool: true }));
+    resetProgress();
   };
 
   const target = currentQ?.target;
@@ -333,45 +217,6 @@ export default function ClozeQuiz({
           )}
         </div>
 
-        {/* Cloze Mode Switcher: Câu ví dụ vs Cụm đi kèm vs Kết hợp */}
-        <div className="flex items-center bg-slate-200/80 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-300/60 dark:border-slate-700/60 text-xs font-bold">
-          <button
-            onClick={() => setClozeType('combined')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${
-              clozeType === 'combined'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>⚡ Kết hợp Câu & Cụm</span>
-          </button>
-          <button
-            onClick={() => setClozeType('sentence')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${
-              clozeType === 'sentence'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Câu ví dụ</span>
-          </button>
-          <button
-            onClick={() => setClozeType('collocation')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg transition-all ${
-              clozeType === 'collocation'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-          >
-            <Link2 className="w-3.5 h-3.5" />
-            <span>Cụm liên ngữ</span>
-            {!hasCollocationsInPool && (
-              <span className="text-[10px] opacity-60 font-mono">(0)</span>
-            )}
-          </button>
-        </div>
       </div>
 
       {/* Main Content Area */}
@@ -383,27 +228,13 @@ export default function ClozeQuiz({
 
           <div>
             <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-              Chưa có cụm từ liên ngữ trong {unitText}
+              Chưa có câu ví dụ trong {unitText}
             </h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-              Trong giáo trình của {unitText} chưa có dữ liệu cụm từ liên kết tương ứng. Bạn có thể chọn dạng Điền câu ví dụ hoặc Kết hợp ở thanh trên.
+              Vui lòng chọn Unit hoặc dạng bài tập khác.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-2">
-            <button
-              onClick={() => setClozeType('sentence')}
-              className="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 transition-all"
-            >
-              Chuyển sang dạng Điền Câu ví dụ
-            </button>
-            <button
-              onClick={() => setClozeType('combined')}
-              className="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all"
-            >
-              Chuyển sang dạng Kết hợp
-            </button>
-          </div>
         </div>
       ) : isCompleted ? (
         <div className="w-full max-w-xl mx-auto p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-6">
@@ -561,7 +392,7 @@ export default function ClozeQuiz({
                     {isAnswered && (
                       <div className="mt-1.5 pt-1.5 border-t border-slate-200/50 dark:border-slate-700/50 text-xs text-slate-600 dark:text-slate-300 animate-fadeIn space-y-0.5">
                         {opt.hanviet && (
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-500">
+                          <div className="text-xs font-bold uppercase tracking-wider text-indigo-500">
                             Hán Việt: {opt.hanviet}
                           </div>
                         )}

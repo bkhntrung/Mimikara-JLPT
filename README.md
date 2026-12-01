@@ -77,19 +77,16 @@ npm run dev
   - **Khả năng hồi tưởng (Retrievability - R)**: % xác suất bạn còn nhớ từ vựng tại thời điểm hiện tại.
   - **Nhận diện thẻ hay quên (Leech Detection)**: Cảnh báo những từ bị quên từ 4 lần trở lên.
 
-### 3. ✏️ Bài Tập Điền Câu & Cụm Từ (Cloze Quiz)
-- **Điền vào Câu ví dụ thực tế:** Cung cấp câu tiếng Nhật trích xuất từ sách có đầy đủ Furigana xung quanh, kèm gợi ý nghĩa tiếng Việt khi cần.
-- **Điền vào Cụm từ hay đi kèm (連語) & Từ ghép (合):** Giúp phản xạ nhanh với các dạng câu hỏi từ vựng thường gặp trong đề thi JLPT.
+### 3. ✏️ Bài Tập (một mục, 5 dạng)
+- **Cách đọc** (JLPT Mondai 1), **Nghĩa** (Mondai 2/3), **Điền câu** (câu ví dụ, cụm từ 連語 và từ ghép 合), **Đồng/Trái nghĩa** (Mondai 4) và **Trộn**.
+- Phương án gây nhiễu cùng Unit, độ dài tương đồng và không trùng cách đọc hay nghĩa với đáp án.
+- Chuyển sang mục khác rồi quay lại vẫn giữ bài đang làm.
 
-### 4. 📝 Trắc Nghiệm Đa Chiều 4 Chế Độ JLPT (Quiz Mode)
-- **Kanji ➔ Cách đọc Hiragana (JLPT Mondai 1)**
-- **Từ vựng ➔ Nghĩa tiếng Việt (JLPT Mondai 2/3)**
-- **Nghĩa tiếng Việt ➔ Từ vựng tiếng Nhật**
-- **Từ đồng nghĩa & Trái nghĩa (JLPT Mondai 4 - 類義語・対義語)**
-- Thuật toán **Smart Distractors** tự động tạo phương án gây nhiễu cùng Unit và độ dài tương đồng để tăng tính thử thách.
+### 4. ⚙️ Cài Đặt
+- Tốc độ đọc, giao diện sáng/tối, sao lưu và khôi phục, xuất Anki, đặt lại tiến độ.
 
 ### 5. 📖 Sổ Tra Cứu Từ Vựng & Lọc Nâng Cao (Dictionary)
-- Tìm kiếm tức thì theo Kanji, Hiragana, Romaji, Hán Việt hoặc nghĩa tiếng Việt.
+- Tìm kiếm tức thì theo Kanji, Hiragana, Hán Việt hoặc nghĩa tiếng Việt.
 - Lọc theo cấp độ JLPT (N3, N2, N1), theo Unit bài học, theo từ yêu thích (⭐) hoặc theo tình trạng SRS.
 
 ---

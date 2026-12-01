@@ -8,8 +8,10 @@ import Header from './components/Header';
 import FlashcardDeck from './components/FlashcardDeck';
 import QuizMode from './components/QuizMode';
 import ClozeQuiz from './components/ClozeQuiz';
+import ExerciseTabs, { EXERCISE_TYPES } from './components/ExerciseTabs';
 import DictionaryView from './components/DictionaryView';
 import StatsModal from './components/StatsModal';
+import SettingsModal from './components/SettingsModal';
 import ShortcutModal from './components/ShortcutModal';
 import TabConflictModal from './components/TabConflictModal';
 import { 
@@ -18,13 +20,13 @@ import {
   loadStarredWords, 
   saveStarredWords,
   calculateNextReview,
-  getSmartStudyQueue,
   formatIntervalLabel,
   applyQuizResult,
   buildIntradaySchedule,
   getDueReviewQueue
 } from './utils/srs';
 import { speakJapanese, stopSpeech } from './utils/audio';
+import { seededShuffle } from './utils/shuffle';
 import { TabSyncManager } from './utils/tabSync';
 
 const DATASETS = {
@@ -58,14 +60,25 @@ export default function App() {
 
   // App States
   const [currentUnit, setCurrentUnit] = useState(() => loadSavedUnit(currentLevel));
-  const [studyMode, setStudyMode] = useState('flashcard'); // 'flashcard', 'quiz', 'cloze', 'dictionary'
+  const [studyMode, setStudyMode] = useState('flashcard'); // 'flashcard', 'exercise', 'dictionary'
+  const [exerciseType, setExerciseType] = useState('meaning'); // xem EXERCISE_TYPES
+  // Dạng trắc nghiệm gần nhất: giữ nguyên khi chuyển sang Điền câu để bài làm dở không bị dựng lại
+  const [quizDirection, setQuizDirection] = useState('kanji_to_meaning');
+  const handleSelectExercise = useCallback((type) => {
+    setExerciseType(type);
+    const direction = EXERCISE_TYPES.find(t => t.id === type)?.direction;
+    if (direction) setQuizDirection(direction);
+    setStudyMode('exercise');
+  }, []);
+  const isQuizVisible = studyMode === 'exercise' && exerciseType !== 'cloze';
+  const isClozeVisible = studyMode === 'exercise' && exerciseType === 'cloze';
   // Bài tập đã mở thì giữ nguyên (chỉ ẩn đi) để chuyển chế độ rồi quay lại không mất bài làm dở
   const [openedExercises, setOpenedExercises] = useState({ quiz: false, cloze: false });
   useEffect(() => {
-    if (studyMode === 'quiz' || studyMode === 'cloze') {
-      setOpenedExercises(prev => (prev[studyMode] ? prev : { ...prev, [studyMode]: true }));
-    }
-  }, [studyMode]);
+    if (!isQuizVisible && !isClozeVisible) return;
+    const key = isClozeVisible ? 'cloze' : 'quiz';
+    setOpenedExercises(prev => (prev[key] ? prev : { ...prev, [key]: true }));
+  }, [isQuizVisible, isClozeVisible]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [furiganaMode, setFuriganaMode] = useState(() => {
@@ -78,7 +91,6 @@ export default function App() {
   });
   const [isShuffled, setIsShuffled] = useState(false);
   const [shuffleSeed, setShuffleSeed] = useState(0);
-  const [isSmartSRSSort, setIsSmartSRSSort] = useState(false);
 
   const [darkMode, setDarkMode] = useState(() => {
     // Lựa chọn của người dùng được ưu tiên; chưa chọn lần nào thì theo hệ điều hành
@@ -95,6 +107,8 @@ export default function App() {
   // Modals
   const [isShortcutOpen, setIsShortcutOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const isModalOpen = isShortcutOpen || isStatsOpen || isSettingsOpen;
 
   // Multi-tab Conflict Prevention State
   const [isTabLocked, setIsTabLocked] = useState(false);
@@ -108,7 +122,6 @@ export default function App() {
 
   // Phiên học SRS & chống spam chu kỳ
   const [isSessionCompleted, setIsSessionCompleted] = useState(false);
-  const [srsQueueVersion, setSrsQueueVersion] = useState(0);
   const sessionInitialRecordsRef = useRef({});
   const isRatingLockedRef = useRef(false);
   const srsRecordsRef = useRef(srsRecords);
@@ -264,9 +277,7 @@ export default function App() {
     setCurrentIndex(0);
     setIsFlipped(false);
     setIsShuffled(false);
-    setIsSmartSRSSort(false);
     setIsSessionCompleted(false);
-    setSrsQueueVersion(v => v + 1);
     reloadFromStorage(lvl);
   }, [currentLevel, reloadFromStorage]);
 
@@ -276,19 +287,12 @@ export default function App() {
       ? [...allWords] 
       : allWords.filter(w => w.unit === currentUnit);
     
-    if (isSmartSRSSort) {
-      list = getSmartStudyQueue(list, srsRecordsRef.current);
-    } else if (isShuffled) {
-      // Deterministic shuffle with seed
-      list = [...list].sort((a, b) => {
-        const hashA = ((a.id * 1664525 + shuffleSeed) % 1013904223);
-        const hashB = ((b.id * 1664525 + shuffleSeed) % 1013904223);
-        return hashA - hashB;
-      });
+    if (isShuffled) {
+      list = seededShuffle(list, shuffleSeed);
     }
 
     return list;
-  }, [allWords, currentUnit, isSmartSRSSort, isShuffled, shuffleSeed, srsQueueVersion]);
+  }, [allWords, currentUnit, isShuffled, shuffleSeed]);
 
   // Luôn cập nhật ref đồng bộ để markCurrentWordAsLearningIfNeeded luôn có dữ liệu mới nhất
   activeWordsRef.current = activeWords;
@@ -306,7 +310,6 @@ export default function App() {
     undoStackRef.current = [];
     setCanUndo(false);
     setActiveDue(null);
-    setSrsQueueVersion(v => v + 1);
   }, [currentUnit, setActiveDue]);
 
   // Bộ đếm thời gian thực theo dõi thẻ đến hạn trong toàn cấp độ (không giới hạn ở Unit đang mở)
@@ -382,7 +385,7 @@ export default function App() {
   // Dừng âm thanh khi chuyển chế độ học
   useEffect(() => {
     stopSpeech();
-  }, [studyMode]);
+  }, [studyMode, exerciseType]);
 
   // Reset flip state when navigating word
   useEffect(() => {
@@ -396,8 +399,7 @@ export default function App() {
   const handleShuffle = useCallback(() => {
     stopSpeech();
     markCurrentWordAsLearningIfNeeded();
-    setIsShuffled(true);
-    setIsSmartSRSSort(false);
+    setIsShuffled(prev => !prev);
     setShuffleSeed(Date.now());
     setCurrentIndex(0);
     setIsFlipped(false);
@@ -405,51 +407,12 @@ export default function App() {
     sessionInitialRecordsRef.current = {};
   }, [markCurrentWordAsLearningIfNeeded]);
 
-  const handleToggleSmartSRS = useCallback(() => {
-    stopSpeech();
-    markCurrentWordAsLearningIfNeeded();
-    setIsSessionCompleted(false);
-    sessionInitialRecordsRef.current = {};
-
-    const curWord = activeWordsRef.current[currentIndexRef.current];
-    const nextSmartSRS = !isSmartSRSSort;
-
-    // Tính toán trước danh sách từ mới sau khi bật/tắt SRS
-    const baseList = currentUnit === 0 
-      ? [...allWords] 
-      : allWords.filter(w => w.unit === currentUnit);
-
-    const nextList = nextSmartSRS 
-      ? getSmartStudyQueue(baseList, srsRecordsRef.current)
-      : baseList;
-
-    // Tìm lại vị trí mới của đúng từ vựng hiện tại đang xem để giữ nguyên trên màn hình
-    if (curWord) {
-      const newIdx = nextList.findIndex(w => w.id === curWord.id);
-      if (newIdx !== -1) {
-        setCurrentIndex(newIdx);
-      } else {
-        setCurrentIndex(0);
-      }
-    } else {
-      setCurrentIndex(0);
-    }
-
-    if (nextSmartSRS) {
-      setIsShuffled(false);
-    }
-    setIsSmartSRSSort(nextSmartSRS);
-    setSrsQueueVersion(v => v + 1);
-    setIsFlipped(false);
-  }, [allWords, currentUnit, isSmartSRSSort, markCurrentWordAsLearningIfNeeded]);
-
   const handleRestartSession = useCallback(() => {
     stopSpeech();
     setCurrentIndex(0);
     setIsFlipped(false);
     setIsSessionCompleted(false);
     sessionInitialRecordsRef.current = {};
-    setSrsQueueVersion(v => v + 1);
   }, []);
 
   // Starred toggle handler
@@ -694,8 +657,6 @@ export default function App() {
     setIsFlipped(false);
     setIsSessionCompleted(false);
     setIsShuffled(false);
-    setIsSmartSRSSort(false);
-    setSrsQueueVersion(v => v + 1);
     tabSyncRef.current?.broadcastDataUpdate(currentLevel, 'reset');
   }, [currentLevel, reloadFromStorage]);
 
@@ -747,7 +708,7 @@ export default function App() {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
       // Khi đang mở bảng thống kê / phím tắt, không để phím bấm đánh giá nhầm thẻ phía sau
-      if ((isStatsOpen || isShortcutOpen) && e.key !== 'Escape' && e.key !== '?') return;
+      if (isModalOpen && e.key !== 'Escape' && e.key !== '?') return;
 
       // Các tổ hợp Ctrl/Alt/Cmd khác (Ctrl+F, Ctrl+A...) thuộc về trình duyệt
       const isUndoCombo = (e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z');
@@ -775,6 +736,7 @@ export default function App() {
       } else if (e.key === 'Escape') {
         setIsShortcutOpen(false);
         setIsStatsOpen(false);
+        setIsSettingsOpen(false);
       } else if (e.key === 'ArrowLeft') {
         if (studyMode !== 'flashcard') return;
         e.preventDefault();
@@ -802,7 +764,7 @@ export default function App() {
       } else if (e.key === 'q' || e.key === 'Q') {
         markCurrentWordAsLearningIfNeeded();
         setStudyMode(prev => {
-          const modes = ['flashcard', 'quiz', 'cloze', 'dictionary'];
+          const modes = ['flashcard', 'exercise', 'dictionary'];
           const nextIdx = (modes.indexOf(prev) + 1) % modes.length;
           return modes[nextIdx];
         });
@@ -811,7 +773,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeWords, activeDueWord, currentIndex, soundSpeed, studyMode, isTabLocked, isStatsOpen, isShortcutOpen, isSessionCompleted, handleNavigate, handleToggleFlip, handleToggleFurigana, handleToggleStar, handleRateSRS, handleUndo]);
+  }, [activeWords, activeDueWord, currentIndex, soundSpeed, studyMode, isTabLocked, isModalOpen, isSessionCompleted, handleNavigate, handleToggleFlip, handleToggleFurigana, handleToggleStar, handleRateSRS, handleUndo]);
 
   // Learned count
   const learnedCount = useMemo(() => {
@@ -835,11 +797,7 @@ export default function App() {
         }}
         furiganaMode={furiganaMode}
         onToggleFurigana={handleToggleFurigana}
-        soundSpeed={soundSpeed}
-        onChangeSoundSpeed={setSoundSpeed}
-        darkMode={darkMode}
-        onToggleDarkMode={() => setDarkMode(prev => !prev)}
-        onOpenShortcuts={() => setIsShortcutOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenStats={() => setIsStatsOpen(true)}
         learnedCount={learnedCount}
         totalWordsCount={allWords.length}
@@ -861,12 +819,11 @@ export default function App() {
             isFlipped={isFlipped}
             onToggleFlip={handleToggleFlip}
             onShuffle={handleShuffle}
-            isSmartSRSSort={isSmartSRSSort}
-            onToggleSmartSRS={handleToggleSmartSRS}
+            isShuffled={isShuffled}
             isSessionCompleted={isSessionCompleted}
             onRestartSession={handleRestartSession}
-            onSwitchToQuiz={() => setStudyMode('quiz')}
-            onSwitchToCloze={() => setStudyMode('cloze')}
+            onSwitchToQuiz={() => handleSelectExercise('meaning')}
+            onSwitchToCloze={() => handleSelectExercise('cloze')}
             onUndo={handleUndo}
             canUndo={canUndo}
             activeDueWord={activeDueWord}
@@ -879,10 +836,16 @@ export default function App() {
           />
         )}
 
-        {(studyMode === 'quiz' || openedExercises.quiz) && (
-          <div className={studyMode === 'quiz' ? 'contents' : 'hidden'}>
+        {studyMode === 'exercise' && (
+          <ExerciseTabs type={exerciseType} onChange={handleSelectExercise} />
+        )}
+
+        {(isQuizVisible || openedExercises.quiz) && (
+          <div className={isQuizVisible ? 'contents' : 'hidden'}>
           <QuizMode
-            isActive={studyMode === 'quiz' && !isTabLocked && !isStatsOpen && !isShortcutOpen}
+            direction={quizDirection}
+            onChangeType={handleSelectExercise}
+            isActive={isQuizVisible && !isTabLocked && !isModalOpen}
             allWords={allWords}
             currentUnit={currentUnit}
             currentLevel={currentLevel}
@@ -897,10 +860,10 @@ export default function App() {
           </div>
         )}
 
-        {(studyMode === 'cloze' || openedExercises.cloze) && (
-          <div className={studyMode === 'cloze' ? 'contents' : 'hidden'}>
+        {(isClozeVisible || openedExercises.cloze) && (
+          <div className={isClozeVisible ? 'contents' : 'hidden'}>
           <ClozeQuiz
-            isActive={studyMode === 'cloze' && !isTabLocked && !isStatsOpen && !isShortcutOpen}
+            isActive={isClozeVisible && !isTabLocked && !isModalOpen}
             allWords={allWords}
             currentUnit={currentUnit}
             currentLevel={currentLevel}
@@ -943,6 +906,23 @@ export default function App() {
         unitSummaries={unitSummaries}
         srsRecords={srsRecords}
         starredSet={starredSet}
+      />
+
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        currentLevel={currentLevel}
+        allWords={allWords}
+        srsRecords={srsRecords}
+        starredSet={starredSet}
+        soundSpeed={soundSpeed}
+        onChangeSoundSpeed={setSoundSpeed}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode(prev => !prev)}
+        onOpenShortcuts={() => {
+          setIsSettingsOpen(false);
+          setIsShortcutOpen(true);
+        }}
         onRestoreData={handleRestoreData}
         onResetDone={handleResetDone}
       />
@@ -956,7 +936,7 @@ export default function App() {
       {/* Footer */}
       <footer className="border-t border-slate-200/60 dark:border-slate-800/60 py-3 text-center text-xs text-slate-400 dark:text-slate-500">
         <p>
-          Mimikara Oboeru JLPT (N3 • N2 • N1) Flashcard App • Đang học cấp độ <strong className="text-indigo-600 dark:text-indigo-400">{currentLevel}</strong> ({allWords.length} từ vựng, {unitSummaries.length} Unit) • Nhấn <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[10px]">?</kbd> xem phím tắt
+          Mimikara Oboeru JLPT (N3 • N2 • N1) Flashcard App • Đang học cấp độ <strong className="text-indigo-600 dark:text-indigo-400">{currentLevel}</strong> ({allWords.length} từ vựng, {unitSummaries.length} Unit) • Nhấn <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-xs">?</kbd> xem phím tắt
         </p>
       </footer>
 

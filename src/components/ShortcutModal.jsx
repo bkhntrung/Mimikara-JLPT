@@ -17,7 +17,7 @@ export default function ShortcutModal({ isOpen, onClose }) {
     { key: 'A', desc: 'Phát âm tiếng Nhật (Nghe giọng đọc chuẩn)' },
     { key: 'F', desc: 'Bật / Tắt hiển thị Furigana trên Kanji' },
     { key: 'S', desc: 'Lưu / Bỏ lưu từ vào danh sách Yêu thích (Star)' },
-    { key: 'Q', desc: 'Chuyển nhanh chế độ: Flashcard / Trắc nghiệm / Điền câu / Sổ từ vựng' },
+    { key: 'Q', desc: 'Chuyển nhanh chế độ: Flashcard / Bài tập / Sổ từ vựng' },
     { key: '?', desc: 'Mở / Đóng bảng phím tắt này' },
     { key: 'Esc', desc: 'Đóng cửa sổ thông tin' },
   ];

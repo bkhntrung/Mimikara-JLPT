@@ -20,7 +20,7 @@ export default function TabConflictModal({
             <ShieldAlert className="w-6 h-6 animate-pulse" />
           </div>
           <div>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 mb-1">
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 mb-1">
               Bảo vệ tiến độ học tập • Multi-Tab Lock
             </span>
             <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
@@ -61,7 +61,7 @@ export default function TabConflictModal({
         </div>
 
         {/* Footer Note */}
-        <div className="text-center text-[11px] text-slate-400">
+        <div className="text-center text-xs text-slate-400">
           Mẹo: Giữ duy nhất 1 tab học bài để đường cong trí nhớ Ebbinghaus được tính toán chính xác nhất.
         </div>
       </div>

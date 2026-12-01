@@ -1,17 +1,11 @@
 import React from 'react';
-import { 
-  Layers, 
-  HelpCircle, 
-  Moon, 
-  Sun, 
-  Volume2, 
-  Eye, 
-  BarChart3, 
-  BookOpen, 
-  Edit3, 
-  CheckCircle2, 
-  Keyboard,
-  Sparkles
+import {
+  Layers,
+  Eye,
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  Settings
 } from 'lucide-react';
 
 export default function Header({
@@ -24,11 +18,7 @@ export default function Header({
   onSelectMode,
   furiganaMode,
   onToggleFurigana,
-  soundSpeed,
-  onChangeSoundSpeed,
-  darkMode,
-  onToggleDarkMode,
-  onOpenShortcuts,
+  onOpenSettings,
   onOpenStats,
   learnedCount,
   totalWordsCount
@@ -100,27 +90,15 @@ export default function Header({
             </button>
 
             <button
-              onClick={() => onSelectMode('quiz')}
+              onClick={() => onSelectMode('exercise')}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
-                studyMode === 'quiz'
+                studyMode === 'exercise'
                   ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Trắc nghiệm</span>
-            </button>
-
-            <button
-              onClick={() => onSelectMode('cloze')}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap transition-all ${
-                studyMode === 'cloze'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <Edit3 className="w-3.5 h-3.5 shrink-0" />
-              <span>Điền câu</span>
+              <span>Bài tập</span>
             </button>
 
             <button
@@ -151,20 +129,6 @@ export default function Header({
               </span>
             </button>
 
-            {/* Sound Speed Dropdown */}
-            <div className="relative hidden lg:block">
-              <select
-                value={soundSpeed}
-                onChange={(e) => onChangeSoundSpeed(Number(e.target.value))}
-                title="Tốc độ giọng đọc phát âm"
-                className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium rounded-lg px-2 py-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer focus:outline-none"
-              >
-                <option value={0.8}>0.8x (Chậm)</option>
-                <option value={1.0}>1.0x (Chuẩn)</option>
-                <option value={1.2}>1.2x (Nhanh)</option>
-              </select>
-            </div>
-
             {/* Stats Button */}
             <button
               onClick={onOpenStats}
@@ -180,22 +144,13 @@ export default function Header({
               </span>
             </button>
 
-            {/* Shortcuts Help Modal Button */}
+            {/* Settings Button */}
             <button
-              onClick={onOpenShortcuts}
-              title="Phím tắt nhanh (?)"
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+              onClick={onOpenSettings}
+              title="Cài đặt: tốc độ đọc, giao diện, sao lưu, đặt lại tiến độ"
+              className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition-all"
             >
-              <Keyboard className="w-4 h-4 text-slate-500" />
-            </button>
-
-            {/* Dark Mode Toggle */}
-            <button
-              onClick={onToggleDarkMode}
-              title={darkMode ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-            >
-              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+              <Settings className="w-4 h-4" />
             </button>
 
           </div>
@@ -206,7 +161,7 @@ export default function Header({
         <div className="flex md:hidden items-center justify-around py-2 border-t border-slate-100 dark:border-slate-800/60">
           <button
             onClick={() => onSelectMode('flashcard')}
-            className={`flex flex-col items-center gap-1 text-[10px] font-semibold ${
+            className={`flex flex-col items-center gap-1 text-xs font-semibold ${
               studyMode === 'flashcard' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500'
             }`}
           >
@@ -214,31 +169,22 @@ export default function Header({
             <span>Thẻ</span>
           </button>
           <button
-            onClick={() => onSelectMode('quiz')}
-            className={`flex flex-col items-center gap-1 text-[10px] font-semibold ${
-              studyMode === 'quiz' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500'
+            onClick={() => onSelectMode('exercise')}
+            className={`flex flex-col items-center gap-1 text-xs font-semibold ${
+              studyMode === 'exercise' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500'
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>Trắc nghiệm</span>
-          </button>
-          <button
-            onClick={() => onSelectMode('cloze')}
-            className={`flex flex-col items-center gap-1 text-[10px] font-semibold ${
-              studyMode === 'cloze' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500'
-            }`}
-          >
-            <Edit3 className="w-4 h-4" />
-            <span>Điền câu</span>
+            <span>Bài tập</span>
           </button>
           <button
             onClick={() => onSelectMode('dictionary')}
-            className={`flex flex-col items-center gap-1 text-[10px] font-semibold ${
+            className={`flex flex-col items-center gap-1 text-xs font-semibold ${
               studyMode === 'dictionary' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500'
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span>Từ điển</span>
+            <span>Sổ từ vựng</span>
           </button>
         </div>
 

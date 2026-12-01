@@ -337,12 +337,12 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
     const headerContent = fs.readFileSync(headerPath, 'utf8');
     assert.ok(headerContent.includes('learnedCount > 0 ? `${learnedCount} từ (${percentLearned}%)`'), 'Header phải hiển thị số từ đã thuộc thực tế');
 
-    // 3. Kiểm tra StatsModal có tính năng Export & Import JSON Backup
-    const statsPath = path.resolve('src/components/StatsModal.jsx');
+    // 3. Kiểm tra SettingsModal có tính năng Export & Import JSON Backup
+    const statsPath = path.resolve('src/components/SettingsModal.jsx');
     const statsContent = fs.readFileSync(statsPath, 'utf8');
-    assert.ok(statsContent.includes('handleExportBackup'), 'StatsModal phải có hàm handleExportBackup');
-    assert.ok(statsContent.includes('handleFileChange'), 'StatsModal phải có hàm handleFileChange');
-    assert.ok(statsContent.includes('mimikara_backup_'), 'StatsModal phải định dạng tên file mimikara_backup_');
+    assert.ok(statsContent.includes('handleExportBackup'), 'SettingsModal phải có hàm handleExportBackup');
+    assert.ok(statsContent.includes('handleFileChange'), 'SettingsModal phải có hàm handleFileChange');
+    assert.ok(statsContent.includes('mimikara_backup_'), 'SettingsModal phải định dạng tên file mimikara_backup_');
   });
 
   test('Test 5.5: Kiểm toán chống hồi quy Modal - Đóng khi click backdrop và conditional rendering', () => {
@@ -401,14 +401,14 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
     assert.ok(appContent.includes('TabSyncManager'), 'App.jsx phải khởi tạo TabSyncManager');
     assert.ok(appContent.includes('if (isTabLocked) return;'), 'Phím tắt phải bị khóa khi tab trùng lặp');
 
-    // 4. Kiểm tra StatsModal.jsx hỗ trợ sao lưu toàn diện N3•N2•N1
-    const statsPath = path.resolve('src/components/StatsModal.jsx');
+    // 4. Kiểm tra SettingsModal.jsx hỗ trợ sao lưu toàn diện N3•N2•N1
+    const statsPath = path.resolve('src/components/SettingsModal.jsx');
     const statsContent = fs.readFileSync(statsPath, 'utf8');
-    assert.ok(statsContent.includes('exportAllUserData'), 'StatsModal phải dùng exportAllUserData');
-    assert.ok(statsContent.includes('importAllUserData'), 'StatsModal phải dùng importAllUserData');
-    assert.ok(statsContent.includes('getAllUserDataSummary'), 'StatsModal phải dùng getAllUserDataSummary');
-    assert.ok(statsContent.includes('Xuất Sao Lưu Toàn Bộ (N3•N2•N1 .json)'), 'StatsModal phải có nút xuất toàn bộ N3•N2•N1');
-    assert.ok(statsContent.includes('Gộp thông minh (Khuyên dùng)'), 'StatsModal phải có tùy chọn Gộp thông minh');
+    assert.ok(statsContent.includes('exportAllUserData'), 'SettingsModal phải dùng exportAllUserData');
+    assert.ok(statsContent.includes('importAllUserData'), 'SettingsModal phải dùng importAllUserData');
+    assert.ok(statsContent.includes('getAllUserDataSummary'), 'SettingsModal phải dùng getAllUserDataSummary');
+    assert.ok(statsContent.includes('Xuất Sao Lưu Toàn Bộ (N3•N2•N1 .json)'), 'SettingsModal phải có nút xuất toàn bộ N3•N2•N1');
+    assert.ok(statsContent.includes('Gộp thông minh (Khuyên dùng)'), 'SettingsModal phải có tùy chọn Gộp thông minh');
   });
 
   test('Test 5.7: Kiểm toán làm sạch 100% HTML Entities trong JSON & formatExampleMeaning', async () => {
@@ -795,14 +795,6 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
   });
 
   test('Test 5.13: Kiểm toán Bảo lưu Vị trí Từ vựng khi Bật/Tắt Sắp xếp Thông minh SRS (Smart SRS Index Preservation)', () => {
-    // 1. Kiểm tra tĩnh App.jsx: handleToggleSmartSRS phải tìm lại vị trí từ hiện tại
-    const appPath = path.resolve('src/App.jsx');
-    const appContent = fs.readFileSync(appPath, 'utf8');
-
-    assert.ok(appContent.includes('const curWord = activeWordsRef.current[currentIndexRef.current];'), 'handleToggleSmartSRS phải lấy từ hiện tại từ ref');
-    assert.ok(appContent.includes('nextList.findIndex(w => w.id === curWord.id)'), 'handleToggleSmartSRS phải tìm lại index của từ hiện tại trong danh sách mới');
-    assert.ok(appContent.includes('setCurrentIndex(newIdx)'), 'handleToggleSmartSRS phải đặt currentIndex tới vị trí mới của từ');
-
     // 2. Mô phỏng hành vi bảo lưu từ vựng khi Bật và Tắt SRS
     const baseWords = mimikaraN1.vocabulary.filter(w => w.unit === 1);
     const mockSrs = {
@@ -884,8 +876,6 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
 
     const clozePath = path.resolve('src/components/ClozeQuiz.jsx');
     const clozeContent = fs.readFileSync(clozePath, 'utf8');
-    assert.ok(clozeContent.includes('isTypeOnlyChange'), 'ClozeQuiz phải có cờ isTypeOnlyChange để nhận diện chỉ đổi dạng bài tập');
-    assert.ok(clozeContent.includes('currentWordIdRef'), 'ClozeQuiz phải có currentWordIdRef');
     assert.ok(!clozeContent.includes('if (questions.length === 0 && !isCompleted) {\n    const unitText'), 'ClozeQuiz không được return sớm che khuất thanh chọn dạng bài tập và thanh scope');
 
     // 2. Kiểm toán tính Đồng bộ Thứ tự Câu hỏi giữa các dạng bài tập trong quizHelper.js

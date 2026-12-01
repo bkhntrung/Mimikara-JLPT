@@ -35,6 +35,8 @@ export default function QuizMode({
   starredSet = new Set(),
   onSwitchToFlashcard,
   onSelectUnit,
+  direction = 'kanji_to_meaning',
+  onChangeType,
   isActive = true
 }) {
   // 5 Chế độ trắc nghiệm:
@@ -43,8 +45,6 @@ export default function QuizMode({
   // 3. 'meaning_to_kanji': Nghĩa tiếng Việt -> Từ vựng tiếng Nhật
   // 4. 'synonym_antonym': Từ đồng nghĩa / Trái nghĩa (JLPT Mondai 4 類義語・対義語)
   // 5. 'all_angles': Tổng hợp Đa chiều (Tất cả góc hỏi cho từ đang học)
-  const [direction, setDirection] = useState('kanji_to_meaning');
-
   const [quizPool, setQuizPool] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -75,11 +75,6 @@ export default function QuizMode({
       ? allWords 
       : allWords.filter(w => w.unit === currentUnit);
   }, [allWords, currentUnit]);
-
-  // Kiểm tra xem trong unit hiện tại có từ nào có từ đồng nghĩa/trái nghĩa không
-  const hasSynonymsInPool = useMemo(() => {
-    return unitPool.some(w => (w.related?.synonyms?.length > 0) || (w.related?.antonyms?.length > 0));
-  }, [unitPool]);
 
   // Khởi tạo bộ 100 câu hỏi chuẩn theo unitPool và direction
   // TÁCH BIỆT KHỎI srsRecords để khi click đáp án đồng bộ SRS KHÔNG LÀM RESET BÀI THI
@@ -303,68 +298,6 @@ export default function QuizMode({
           )}
         </div>
 
-        {/* 5 Mode Selector Tabs */}
-        <div className="flex flex-wrap items-center gap-1 text-xs bg-slate-200/80 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-300/60 dark:border-slate-700/60">
-          <button
-            onClick={() => setDirection('all_angles')}
-            title="Chế độ Tổng hợp Đa chiều: hỏi cả cách đọc, nghĩa, hán tự và đồng nghĩa"
-            className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition-all ${
-              direction === 'all_angles'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>⚡ Đa chiều</span>
-          </button>
-          <button
-            onClick={() => setDirection('kanji_to_reading')}
-            title="JLPT Mondai 1: Kanji -> Cách đọc Hiragana"
-            className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
-              direction === 'kanji_to_reading'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            Mondai 1: Cách đọc
-          </button>
-          <button
-            onClick={() => setDirection('kanji_to_meaning')}
-            title="JLPT Mondai 2/3: Từ vựng -> Nghĩa tiếng Việt"
-            className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
-              direction === 'kanji_to_meaning'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            Từ → Nghĩa
-          </button>
-          <button
-            onClick={() => setDirection('meaning_to_kanji')}
-            title="Nghĩa tiếng Việt -> Từ vựng tiếng Nhật"
-            className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
-              direction === 'meaning_to_kanji'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            Nghĩa → Từ
-          </button>
-          <button
-            onClick={() => setDirection('synonym_antonym')}
-            title="JLPT Mondai 4: Từ đồng nghĩa / Trái nghĩa (類義語・対義語)"
-            className={`px-2.5 py-1 rounded-lg font-semibold transition-all flex items-center gap-1 ${
-              direction === 'synonym_antonym'
-                ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <span>Mondai 4: Đồng/Trái</span>
-            {!hasSynonymsInPool && (
-              <span className="text-[10px] opacity-60 font-mono">(0)</span>
-            )}
-          </button>
-        </div>
       </div>
 
       {/* Main Content Area */}
@@ -385,16 +318,10 @@ export default function QuizMode({
 
           <div className="flex flex-col sm:flex-row gap-2 justify-center pt-2">
             <button
-              onClick={() => setDirection('kanji_to_meaning')}
-              className="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-md shadow-indigo-500/20 transition-all"
+              onClick={() => onChangeType('meaning')}
+              className="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-all"
             >
-              Chuyển sang Từ → Nghĩa
-            </button>
-            <button
-              onClick={() => setDirection('kanji_to_reading')}
-              className="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all"
-            >
-              Chuyển sang Mondai 1: Cách đọc
+              Chuyển sang bài Nghĩa
             </button>
           </div>
         </div>

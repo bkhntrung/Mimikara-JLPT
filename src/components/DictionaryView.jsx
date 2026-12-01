@@ -190,7 +190,7 @@ export default function DictionaryView({
                           dangerouslySetInnerHTML={{ __html: w.wordHtml || w.word }}
                         />
                         {w.hanviet && (
-                          <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                             {w.hanviet}
                           </span>
                         )}
@@ -240,7 +240,7 @@ export default function DictionaryView({
                       <div className="space-y-1">
                         {w.meanings?.map((m, mi) => (
                           <div key={mi} className="text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                            <span className="w-4 h-4 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold flex items-center justify-center">
+                            <span className="w-4 h-4 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-xs font-bold flex items-center justify-center">
                               {mi + 1}
                             </span>
                             <span>{m}</span>
