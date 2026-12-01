@@ -20,8 +20,9 @@ import {
   calculateNextReview,
   getSmartStudyQueue,
   formatIntervalLabel,
-  loadIntradaySchedule,
-  saveIntradaySchedule
+  applyQuizResult,
+  buildIntradaySchedule,
+  getDueReviewQueue
 } from './utils/srs';
 import { speakJapanese, stopSpeech } from './utils/audio';
 import { TabSyncManager } from './utils/tabSync';
@@ -90,13 +91,17 @@ export default function App() {
   const starredSetRef = useRef(starredSet);
   starredSetRef.current = starredSet;
 
-  // Hàng đợi hẹn giờ ôn tập ngắn hạn trong phiên (1 phút, 6 phút, 10 phút)
-  const [intradaySchedule, setIntradaySchedule] = useState(() => loadIntradaySchedule(currentLevel));
+  // Lịch hẹn ngắn hạn (1 phút, 6 phút, 10 phút) suy ra từ bản ghi SRS của cả cấp độ
+  const intradaySchedule = useMemo(
+    () => buildIntradaySchedule(allWords, srsRecords),
+    [allWords, srsRecords]
+  );
+  // Đang ôn lần lượt toàn bộ thẻ đến hạn (bấm "Ôn ngay" trên thanh thẻ đến hạn)
+  const isDueSessionRef = useRef(false);
+  // Các thẻ người dùng chọn "Để sau": không tự bật lên nữa cho tới khi được đánh giá lại hoặc mở lại ứng dụng
+  const deferredDueIdsRef = useRef(new Set());
   const [activeDueWordId, setActiveDueWordId] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-
-  const intradayScheduleRef = useRef(intradaySchedule);
-  intradayScheduleRef.current = intradaySchedule;
 
   const activeDueWordIdRef = useRef(activeDueWordId);
   activeDueWordIdRef.current = activeDueWordId;
@@ -122,6 +127,57 @@ export default function App() {
     currentLevelRef.current = currentLevel;
   }, [currentLevel]);
 
+  const setActiveDue = useCallback((wordId) => {
+    activeDueWordIdRef.current = wordId;
+    setActiveDueWordId(wordId);
+    if (wordId === null) isDueSessionRef.current = false;
+  }, []);
+
+  const commitSrsRecords = useCallback((next) => {
+    srsRecordsRef.current = next;
+    setSrsRecords(next);
+    saveSRSRecords(next, currentLevelRef.current);
+  }, []);
+
+  // Xóa các mốc của phiên học cũ, dùng khi dữ liệu bên dưới bị thay thế
+  const resetStudySession = useCallback(() => {
+    sessionInitialRecordsRef.current = {};
+    undoStackRef.current = [];
+    setCanUndo(false);
+    deferredDueIdsRef.current = new Set();
+    setActiveDue(null);
+  }, [setActiveDue]);
+
+  const reloadFromStorage = useCallback((lvl) => {
+    resetStudySession();
+    setSrsRecords(loadSRSRecords(lvl));
+    setStarredSet(loadStarredWords(lvl));
+  }, [resetStudySession]);
+
+  // Thẻ đến hạn tiếp theo: trong phiên ôn thì lấy mọi thẻ đến hạn, ngoài phiên chỉ lấy thẻ hẹn 1/6/10 phút
+  const findNextDueWordId = useCallback((records, nowTime, excludeId = null) => {
+    if (isDueSessionRef.current) {
+      const next = getDueReviewQueue(allWordsRef.current, records, nowTime).find(w => w.id !== excludeId);
+      return next ? next.id : null;
+    }
+    const due = Object.values(buildIntradaySchedule(allWordsRef.current, records))
+      .filter(item => item.dueAt <= nowTime && item.wordId !== excludeId && !deferredDueIdsRef.current.has(item.wordId))
+      .sort((a, b) => a.dueAt - b.dueAt);
+    return due.length > 0 ? due[0].wordId : null;
+  }, []);
+
+  // "Để sau": đóng thẻ đến hạn đang hiện và quay về thẻ đang học dở
+  const handleDeferDue = useCallback(() => {
+    const nowTime = Date.now();
+    if (activeDueWordIdRef.current !== null) deferredDueIdsRef.current.add(activeDueWordIdRef.current);
+    Object.values(buildIntradaySchedule(allWordsRef.current, srsRecordsRef.current))
+      .filter(item => item.dueAt <= nowTime)
+      .forEach(item => deferredDueIdsRef.current.add(item.wordId));
+    setActiveDue(null);
+    setIsFlipped(false);
+    stopSpeech();
+  }, [setActiveDue]);
+
   // Không tự ý đánh giá mức 2 (Hơi khó - 6 phút) khi chỉ lật thẻ xem mặt sau
   const markCurrentWordAsLearningIfNeeded = useCallback(() => {}, []);
 
@@ -136,8 +192,7 @@ export default function App() {
         // Tự động đồng bộ state nếu tab khác vừa thay đổi dữ liệu cấp độ này
         const curLvl = currentLevelRef.current;
         if (!level || level === curLvl) {
-          setSrsRecords(loadSRSRecords(curLvl));
-          setStarredSet(loadStarredWords(curLvl));
+          reloadFromStorage(curLvl);
         }
       }
     });
@@ -164,6 +219,7 @@ export default function App() {
     if (lvl === currentLevel) return;
     stopSpeech();
     setCurrentLevel(lvl);
+    currentLevelRef.current = lvl;
     localStorage.setItem('mimikara_level', lvl);
     setCurrentUnit(1);
     setCurrentIndex(0);
@@ -171,18 +227,9 @@ export default function App() {
     setIsShuffled(false);
     setIsSmartSRSSort(false);
     setIsSessionCompleted(false);
-    sessionInitialRecordsRef.current = {};
-    undoStackRef.current = [];
-    setCanUndo(false);
-    const loadedSchedule = loadIntradaySchedule(lvl);
-    intradayScheduleRef.current = loadedSchedule;
-    setIntradaySchedule(loadedSchedule);
-    activeDueWordIdRef.current = null;
-    setActiveDueWordId(null);
     setSrsQueueVersion(v => v + 1);
-    setSrsRecords(loadSRSRecords(lvl));
-    setStarredSet(loadStarredWords(lvl));
-  }, [currentLevel]);
+    reloadFromStorage(lvl);
+  }, [currentLevel, reloadFromStorage]);
 
   // Filter words for current unit (TÁCH BIỆT srsRecords để danh sách trong phiên học ổn định, không bị xáo trộn giữa chừng)
   const activeWords = useMemo(() => {
@@ -219,111 +266,79 @@ export default function App() {
     sessionInitialRecordsRef.current = {};
     undoStackRef.current = [];
     setCanUndo(false);
-    activeDueWordIdRef.current = null;
-    setActiveDueWordId(null);
+    setActiveDue(null);
     setSrsQueueVersion(v => v + 1);
-  }, [currentUnit]);
+  }, [currentUnit, setActiveDue]);
 
-  // Bộ đếm thời gian thực (1 giây/lần) theo dõi các thẻ hẹn ôn lại ngắn hạn (1 phút, 6 phút, 10 phút)
+  // Bộ đếm thời gian thực theo dõi thẻ đến hạn trong toàn cấp độ (không giới hạn ở Unit đang mở)
   useEffect(() => {
-    const entries = Object.values(intradaySchedule);
-    if (entries.length === 0) return;
-
     const checkDueCards = () => {
       const currentNow = Date.now();
       setNowMs(currentNow);
 
-      if (studyModeRef.current !== 'flashcard' || isRatingLockedRef.current) return;
+      // Không chen ngang khi người dùng đang xem mặt sau để đánh giá
+      if (studyModeRef.current !== 'flashcard' || isRatingLockedRef.current || isFlippedRef.current) return;
+      if (activeDueWordIdRef.current !== null) return;
 
-      // Tìm các thẻ đã đến hạn (dueAt <= currentNow) thuộc Unit hiện tại (hoặc toàn cấp độ nếu currentUnit === 0)
-      const dueEntries = Object.values(intradayScheduleRef.current)
-        .filter(item => {
-          if (item.dueAt > currentNow) return false;
-          const wordObj = allWordsRef.current.find(w => w.id === item.wordId);
-          if (!wordObj) return false;
-          return currentUnit === 0 || wordObj.unit === currentUnit;
-        })
-        .sort((a, b) => a.dueAt - b.dueAt);
+      const dueId = findNextDueWordId(srsRecordsRef.current, currentNow);
+      if (dueId === null) return;
 
-      if (dueEntries.length > 0 && activeDueWordIdRef.current === null) {
-        const firstDue = dueEntries[0];
-        activeDueWordIdRef.current = firstDue.wordId;
-        setActiveDueWordId(firstDue.wordId);
-        setIsFlipped(false);
-        setIsSessionCompleted(false);
-        stopSpeech();
-        showToast(`⏰ Đã đến hạn ôn lại (${firstDue.intervalLabel}): "${firstDue.wordText}"!`);
-      }
+      // Khóa phím đánh giá trong chốc lát để phím vừa bấm cho thẻ cũ không rơi vào thẻ vừa hiện
+      isRatingLockedRef.current = true;
+      setTimeout(() => {
+        isRatingLockedRef.current = false;
+      }, 600);
+
+      setActiveDue(dueId);
+      setIsFlipped(false);
+      setIsSessionCompleted(false);
+      stopSpeech();
+      const entry = intradaySchedule[dueId];
+      if (entry) showToast(`⏰ Đã đến hạn ôn lại (${entry.intervalLabel}): "${entry.wordText}"!`);
     };
 
     checkDueCards();
-    const timer = setInterval(checkDueCards, 1000);
+    const hasScheduled = Object.keys(intradaySchedule).length > 0;
+    const timer = setInterval(checkDueCards, hasScheduled ? 1000 : 30000);
     return () => clearInterval(timer);
-  }, [intradaySchedule, currentUnit, studyMode, showToast]);
+  }, [intradaySchedule, studyMode, findNextDueWordId, setActiveDue, showToast]);
 
-  // Danh sách thẻ đang đếm ngược & thẻ đã đến hạn trong Unit hiện tại
-  const { pendingLearningList, dueLearningList, activeDueWord, activeDueEntry } = useMemo(() => {
-    const pending = [];
-    const due = [];
-
-    for (const item of Object.values(intradaySchedule)) {
-      const wordObj = allWords.find(w => w.id === item.wordId);
-      if (!wordObj) continue;
-      if (currentUnit !== 0 && wordObj.unit !== currentUnit) continue;
-
-      const remainingSeconds = Math.max(0, Math.ceil((item.dueAt - nowMs) / 1000));
-      const enriched = {
-        ...item,
-        word: wordObj,
-        remainingSeconds
-      };
-
-      if (item.dueAt <= nowMs) {
-        due.push(enriched);
-      } else {
-        pending.push(enriched);
-      }
-    }
-
-    pending.sort((a, b) => a.dueAt - b.dueAt);
-    due.sort((a, b) => a.dueAt - b.dueAt);
-
-    const dueWordObj = activeDueWordId ? (allWords.find(w => w.id === activeDueWordId) || null) : null;
-    const dueEntryObj = activeDueWordId ? (intradaySchedule[activeDueWordId] || null) : null;
+  // Thẻ đang đếm ngược, số thẻ đến hạn và thẻ đến hạn đang hiện (tính trên toàn cấp độ)
+  const { pendingLearningList, activeDueWord, activeDueEntry } = useMemo(() => {
+    const pending = Object.values(intradaySchedule)
+      .filter(item => item.dueAt > nowMs)
+      .map(item => ({ ...item, remainingSeconds: Math.ceil((item.dueAt - nowMs) / 1000) }))
+      .sort((a, b) => a.dueAt - b.dueAt);
 
     return {
       pendingLearningList: pending,
-      dueLearningList: due,
-      activeDueWord: dueWordObj,
-      activeDueEntry: dueEntryObj
+      activeDueWord: activeDueWordId !== null ? (allWords.find(w => w.id === activeDueWordId) || null) : null,
+      activeDueEntry: activeDueWordId !== null ? (intradaySchedule[activeDueWordId] || null) : null
     };
-  }, [intradaySchedule, allWords, currentUnit, nowMs, activeDueWordId]);
+  }, [intradaySchedule, allWords, nowMs, activeDueWordId]);
 
-  // Cho phép người dùng bấm "Ôn ngay" trên thanh đếm ngược để kiểm tra lại thẻ đang chờ mà không cần đợi hết giờ
+  const dueReviewCount = useMemo(
+    () => getDueReviewQueue(allWords, srsRecords, nowMs).length,
+    [allWords, srsRecords, nowMs]
+  );
+
+  // Bấm "Ôn ngay" trên thanh đếm ngược để ôn thẻ đang chờ mà không cần đợi hết giờ
   const handleReviewScheduledNow = useCallback((targetWordId) => {
-    const entry = intradayScheduleRef.current[targetWordId];
-    if (!entry) return;
-
-    const nowTime = Date.now();
-    const nextSchedule = {
-      ...intradayScheduleRef.current,
-      [targetWordId]: {
-        ...entry,
-        dueAt: nowTime
-      }
-    };
-    intradayScheduleRef.current = nextSchedule;
-    setIntradaySchedule(nextSchedule);
-    saveIntradaySchedule(nextSchedule, currentLevelRef.current);
-    setNowMs(nowTime);
-
-    activeDueWordIdRef.current = targetWordId;
-    setActiveDueWordId(targetWordId);
+    setActiveDue(targetWordId);
     setIsFlipped(false);
     setIsSessionCompleted(false);
     stopSpeech();
-    showToast(`⏰ Đang ôn lại thẻ "${entry.wordText}" (${entry.intervalLabel})`);
-  }, [showToast]);
+  }, [setActiveDue]);
+
+  // Ôn lần lượt mọi thẻ đến hạn của cấp độ, gồm cả thẻ Nhớ tốt / Rất vững đã hết chu kỳ ngày
+  const handleStartDueReview = useCallback(() => {
+    isDueSessionRef.current = true;
+    const firstId = findNextDueWordId(srsRecordsRef.current, Date.now());
+    setActiveDue(firstId);
+    setIsFlipped(false);
+    if (firstId !== null) setIsSessionCompleted(false);
+    stopSpeech();
+  }, [findNextDueWordId, setActiveDue]);
 
   // Dừng âm thanh khi chuyển chế độ học
   useEffect(() => {
@@ -439,7 +454,6 @@ export default function App() {
       : activeWordsRef.current[currentIndexRef.current];
     const prevRecord = srsRecordsRef.current[wordId] ? { ...srsRecordsRef.current[wordId] } : null;
     const prevInitial = sessionInitialRecordsRef.current[wordId];
-    const prevScheduleSnapshot = { ...intradayScheduleRef.current };
     const prevActiveDueId = activeDueWordIdRef.current;
 
     // Lưu snapshot vào undoStack trước khi thay đổi trạng thái
@@ -452,8 +466,8 @@ export default function App() {
       previousFlipped: isFlippedRef.current,
       previousSessionCompleted: isSessionCompletedRef.current,
       previousSessionInitialRecord: prevInitial,
-      previousIntradaySchedule: prevScheduleSnapshot,
-      previousActiveDueWordId: prevActiveDueId
+      previousActiveDueWordId: prevActiveDueId,
+      previousDueSession: isDueSessionRef.current
     });
     if (undoStackRef.current.length > 25) {
       undoStackRef.current.shift();
@@ -474,66 +488,31 @@ export default function App() {
       sessionInitialRecordsRef.current[wordId] = prevRecord;
     }
 
-    const baseRecordSnapshot = sessionInitialRecordsRef.current[wordId];
-    const computedNext = calculateNextReview(baseRecordSnapshot, rating);
-
-    setSrsRecords(prev => {
-      // CHỐNG SPAM CHU KỲ:
-      // Lưu lại bản ghi gốc trước khi bắt đầu phiên học (nếu bấm nhiều lần trên cùng 1 từ, dùng lại bản ghi gốc)
-      // để không bị nhân dồn chu kỳ liên tục khi bấm mãi nút Rất vững!
-      if (sessionInitialRecordsRef.current[wordId] === undefined) {
-        sessionInitialRecordsRef.current[wordId] = prev[wordId] || null;
-      }
-      const baseRecord = sessionInitialRecordsRef.current[wordId];
-      const updated = calculateNextReview(baseRecord, rating);
-      const next = { ...prev, [wordId]: updated };
-      saveSRSRecords(next, currentLevelRef.current);
-      return next;
-    });
-
-    // Cập nhật hàng đợi hẹn giờ ôn tập ngắn hạn trong phiên (1 phút / 6 phút / 10 phút)
-    const nextSchedule = { ...intradayScheduleRef.current };
-    if (computedNext.interval < 1 && (computedNext.state === 'learning' || computedNext.state === 'relearning')) {
-      const dueAtMs = new Date(computedNext.nextReview).getTime();
-      const label = formatIntervalLabel(computedNext.interval);
-      nextSchedule[wordId] = {
-        wordId,
-        wordText: curWord?.word || '',
-        dueAt: dueAtMs,
-        intervalDays: computedNext.interval,
-        intervalLabel: label,
-        rating,
-        scheduledAt: nowTime
-      };
-      showToast(`⏳ Đã hẹn ôn lại "${curWord?.word || ''}" sau ${label}`);
-    } else {
-      delete nextSchedule[wordId];
-    }
-    intradayScheduleRef.current = nextSchedule;
-    setIntradaySchedule(nextSchedule);
-    saveIntradaySchedule(nextSchedule, currentLevelRef.current);
+    // CHỐNG SPAM CHU KỲ: bấm nhiều lần trên cùng 1 từ thì luôn tính từ bản ghi gốc của phiên học
+    const updated = calculateNextReview(sessionInitialRecordsRef.current[wordId], rating, nowTime);
+    const nextRecords = { ...srsRecordsRef.current, [wordId]: updated };
+    commitSrsRecords(nextRecords);
+    deferredDueIdsRef.current.delete(wordId);
     setNowMs(nowTime);
 
-    // Kiểm tra xem có thẻ ngắn hạn nào khác đã đến hạn (dueAt <= nowTime) đang chờ hiển thị ngay không
-    const otherDueEntries = Object.values(nextSchedule)
-      .filter(item => item.wordId !== wordId && item.dueAt <= nowTime)
-      .sort((a, b) => a.dueAt - b.dueAt);
+    // Báo cho người dùng biết khi nào thẻ sẽ hiện lại
+    if (updated.interval < 1) {
+      showToast(`⏳ Đã hẹn ôn lại "${curWord?.word || ''}" sau ${formatIntervalLabel(updated.interval)}`);
+    }
+
+    // Thẻ đến hạn khác cần hiện ngay sau thẻ này
+    const nextDueId = findNextDueWordId(nextRecords, nowTime, wordId);
 
     if (isReviewingDueCard) {
-      if (otherDueEntries.length > 0) {
-        const nextDueId = otherDueEntries[0].wordId;
-        activeDueWordIdRef.current = nextDueId;
-        setActiveDueWordId(nextDueId);
-      } else {
-        activeDueWordIdRef.current = null;
-        setActiveDueWordId(null);
-      }
+      const finishedDueSession = isDueSessionRef.current && nextDueId === null;
+      setActiveDue(nextDueId);
+      if (finishedDueSession) showToast('✅ Đã ôn xong toàn bộ thẻ đến hạn!');
 
       // Nếu thẻ đến hạn vừa ôn trùng với thẻ ở vị trí currentIndex hiện tại (ví dụ thẻ cuối cùng của phiên), tiến lên
       if (activeWordsRef.current[currentIndexRef.current]?.id === wordId) {
         setCurrentIndex(prev => {
           if (prev >= activeWords.length - 1) {
-            if (otherDueEntries.length === 0) {
+            if (nextDueId === null) {
               setIsSessionCompleted(true);
               confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
             }
@@ -548,7 +527,7 @@ export default function App() {
     // Advance to next word or mark session complete
     setCurrentIndex(prev => {
       if (prev >= activeWords.length - 1) {
-        if (otherDueEntries.length === 0) {
+        if (nextDueId === null) {
           setIsSessionCompleted(true);
           confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
         }
@@ -557,11 +536,7 @@ export default function App() {
       return prev + 1;
     });
 
-    if (otherDueEntries.length > 0) {
-      const nextDueId = otherDueEntries[0].wordId;
-      activeDueWordIdRef.current = nextDueId;
-      setActiveDueWordId(nextDueId);
-    }
+    if (nextDueId !== null) setActiveDue(nextDueId);
   }, [activeWords.length, currentLevel]);
 
   // Hoàn tác thao tác vừa rồi trên Flashcard (Ctrl+Z / Z)
@@ -585,21 +560,18 @@ export default function App() {
         previousFlipped,
         previousSessionCompleted,
         previousSessionInitialRecord,
-        previousIntradaySchedule,
-        previousActiveDueWordId
+        previousActiveDueWordId,
+        previousDueSession
       } = lastAction;
 
       // 1. Khôi phục bản ghi SRS
-      setSrsRecords(prev => {
-        const next = { ...prev };
-        if (previousSrsRecord) {
-          next[wordId] = previousSrsRecord;
-        } else {
-          delete next[wordId];
-        }
-        saveSRSRecords(next, currentLevelRef.current);
-        return next;
-      });
+      const restored = { ...srsRecordsRef.current };
+      if (previousSrsRecord) {
+        restored[wordId] = previousSrsRecord;
+      } else {
+        delete restored[wordId];
+      }
+      commitSrsRecords(restored);
 
       // 2. Khôi phục sessionInitialRecordsRef
       if (previousSessionInitialRecord !== undefined) {
@@ -608,14 +580,9 @@ export default function App() {
         delete sessionInitialRecordsRef.current[wordId];
       }
 
-      // 3. Khôi phục hàng đợi hẹn giờ ngắn hạn
-      if (previousIntradaySchedule) {
-        intradayScheduleRef.current = previousIntradaySchedule;
-        setIntradaySchedule(previousIntradaySchedule);
-        saveIntradaySchedule(previousIntradaySchedule, currentLevelRef.current);
-      }
-      activeDueWordIdRef.current = previousActiveDueWordId ?? null;
-      setActiveDueWordId(previousActiveDueWordId ?? null);
+      // 3. Khôi phục thẻ đến hạn đang hiện (lịch hẹn ngắn hạn tự khớp theo bản ghi SRS)
+      setActiveDue(previousActiveDueWordId ?? null);
+      isDueSessionRef.current = previousDueSession;
 
       // 4. Khôi phục vị trí thẻ và trạng thái lật
       setCurrentIndex(previousIndex);
@@ -637,25 +604,21 @@ export default function App() {
       });
       showToast(`Đã hoàn tác gắn sao từ "${wordText}"`);
     }
-  }, [showToast]);
+  }, [showToast, commitSrsRecords, setActiveDue]);
 
   // Quiz / Cloze SRS Synchronization handler (chỉ cập nhật SRS, KHÔNG làm nhảy currentIndex của FlashcardDeck)
   const handleQuizSRSSync = useCallback((wordId, isCorrect) => {
-    setSrsRecords(prev => {
-      const currentRecord = prev[wordId]; // Đọc từ prev để tránh stale closure!
-      const rating = isCorrect ? 3 : 1;
-      const updated = calculateNextReview(currentRecord, rating);
-      const next = { ...prev, [wordId]: updated };
-      saveSRSRecords(next, currentLevel);
-      return next;
-    });
-  }, [currentLevel]);
+    if (tabSyncRef.current?.isLocked) return;
+    const currentRecord = srsRecordsRef.current[wordId];
+    const updated = applyQuizResult(currentRecord, isCorrect);
+    if (updated === currentRecord) return;
+    commitSrsRecords({ ...srsRecordsRef.current, [wordId]: updated });
+  }, [commitSrsRecords]);
 
   // Restore SRS and Starred data from backup file (Hỗ trợ cả v2 summary và v1)
   const handleRestoreData = useCallback((restoreResult) => {
-    // 1. Luôn nạp lại state mới nhất từ storage cho cấp độ đang mở
-    setSrsRecords(loadSRSRecords(currentLevel));
-    setStarredSet(loadStarredWords(currentLevel));
+    // 1. Luôn nạp lại state mới nhất từ storage cho cấp độ đang mở, bỏ các mốc phiên học của dữ liệu cũ
+    reloadFromStorage(currentLevel);
 
     // 2. Nếu file sao lưu có chứa thông tin settings
     if (restoreResult?.settings?.currentLevel && restoreResult.settings.currentLevel !== currentLevel) {
@@ -682,26 +645,42 @@ export default function App() {
 
     // 4. Phát tín hiệu đồng bộ cho các tab khác
     tabSyncRef.current?.broadcastDataUpdate(currentLevel, 'restore');
-  }, [currentLevel, handleSelectLevel]);
+  }, [currentLevel, handleSelectLevel, reloadFromStorage]);
+
+  // Sau khi đặt lại tiến độ: nạp lại dữ liệu trống và quay về đầu Unit 1
+  const handleResetDone = useCallback(() => {
+    reloadFromStorage(currentLevel);
+    setCurrentUnit(1);
+    setCurrentIndex(0);
+    setIsFlipped(false);
+    setIsSessionCompleted(false);
+    setIsShuffled(false);
+    setIsSmartSRSSort(false);
+    setSrsQueueVersion(v => v + 1);
+    tabSyncRef.current?.broadcastDataUpdate(currentLevel, 'reset');
+  }, [currentLevel, reloadFromStorage]);
 
   // Tab Conflict session handlers
   const handleClaimTabSession = useCallback(() => {
     tabSyncRef.current?.claimActiveSession();
     setIsTabLocked(false);
-    setSrsRecords(loadSRSRecords(currentLevel));
-    setStarredSet(loadStarredWords(currentLevel));
-  }, [currentLevel]);
+    reloadFromStorage(currentLevel);
+  }, [currentLevel, reloadFromStorage]);
 
   const handleReloadData = useCallback(() => {
-    setSrsRecords(loadSRSRecords(currentLevel));
-    setStarredSet(loadStarredWords(currentLevel));
-  }, [currentLevel]);
+    reloadFromStorage(currentLevel);
+  }, [currentLevel, reloadFromStorage]);
 
   // Navigation handler
   const handleNavigate = useCallback((direction) => {
     markCurrentWordAsLearningIfNeeded();
     stopSpeech();
     setIsFlipped(false);
+    // Đang hiện thẻ đến hạn: chuyển thẻ nghĩa là "Để sau", không đổi vị trí thẻ bị che bên dưới
+    if (activeDueWordIdRef.current !== null) {
+      handleDeferDue();
+      return;
+    }
     setIsSessionCompleted(false);
     setCurrentIndex(prev => {
       const next = prev + direction;
@@ -728,6 +707,13 @@ export default function App() {
       // Ignore if user is typing in an input
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
+      // Khi đang mở bảng thống kê / phím tắt, không để phím bấm đánh giá nhầm thẻ phía sau
+      if ((isStatsOpen || isShortcutOpen) && e.key !== 'Escape' && e.key !== '?') return;
+
+      // Các tổ hợp Ctrl/Alt/Cmd khác (Ctrl+F, Ctrl+A...) thuộc về trình duyệt
+      const isUndoCombo = (e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z');
+      if ((e.ctrlKey || e.altKey || e.metaKey) && !isUndoCombo) return;
+
       // Hoàn tác (Undo): Ctrl + Z / Cmd + Z hoặc phím Z đơn ở chế độ Flashcard
       if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
         e.preventDefault();
@@ -751,17 +737,22 @@ export default function App() {
         setIsShortcutOpen(false);
         setIsStatsOpen(false);
       } else if (e.key === 'ArrowLeft') {
+        if (studyMode !== 'flashcard') return;
         e.preventDefault();
         handleNavigate(-1);
       } else if (e.key === 'ArrowRight') {
+        if (studyMode !== 'flashcard') return;
         e.preventDefault();
         handleNavigate(1);
       } else if (e.key === 'f' || e.key === 'F') {
         handleToggleFurigana();
       } else if (e.key === 's' || e.key === 'S') {
+        if (studyMode !== 'flashcard') return;
         const curWord = activeDueWord || activeWords[currentIndex];
         if (curWord) handleToggleStar(curWord.id);
       } else if (e.key === 'a' || e.key === 'A') {
+        // Trong bài tập, phím A là chọn đáp án A
+        if (studyMode !== 'flashcard') return;
         const curWord = activeDueWord || activeWords[currentIndex];
         if (curWord) speakJapanese(curWord.word, soundSpeed);
       } else if (['1', '2', '3', '4'].includes(e.key)) {
@@ -781,7 +772,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeWords, activeDueWord, currentIndex, soundSpeed, studyMode, isTabLocked, isSessionCompleted, handleNavigate, handleToggleFlip, handleToggleFurigana, handleToggleStar, handleRateSRS, handleUndo]);
+  }, [activeWords, activeDueWord, currentIndex, soundSpeed, studyMode, isTabLocked, isStatsOpen, isShortcutOpen, isSessionCompleted, handleNavigate, handleToggleFlip, handleToggleFurigana, handleToggleStar, handleRateSRS, handleUndo]);
 
   // Learned count
   const learnedCount = useMemo(() => {
@@ -842,7 +833,9 @@ export default function App() {
             activeDueWord={activeDueWord}
             activeDueEntry={activeDueEntry}
             pendingLearningList={pendingLearningList}
-            dueLearningCount={dueLearningList.length}
+            dueReviewCount={dueReviewCount}
+            onStartDueReview={handleStartDueReview}
+            onDeferDue={handleDeferDue}
             onReviewScheduledNow={handleReviewScheduledNow}
           />
         )}
@@ -906,6 +899,7 @@ export default function App() {
         srsRecords={srsRecords}
         starredSet={starredSet}
         onRestoreData={handleRestoreData}
+        onResetDone={handleResetDone}
       />
 
       <TabConflictModal

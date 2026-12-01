@@ -47,8 +47,10 @@ export function loadSRSRecords(level = 'N1') {
 export function saveSRSRecords(records, level = 'N1') {
   try {
     getStorage().setItem(getSRSStorageKey(level), JSON.stringify(records));
+    return true;
   } catch (e) {
     console.error('Failed to save SRS records', e);
+    return false;
   }
 }
 
@@ -70,8 +72,10 @@ export function loadStarredWords(level = 'N1') {
 export function saveStarredWords(starredSet, level = 'N1') {
   try {
     getStorage().setItem(getStarredStorageKey(level), JSON.stringify([...starredSet]));
+    return true;
   } catch (e) {
     console.error('Failed to save starred words', e);
+    return false;
   }
 }
 
@@ -156,12 +160,65 @@ export function exportAllUserData() {
 }
 
 /**
+ * Xóa tiến độ học của các cấp độ được chọn (mọi từ trở về "Từ mới"); mặc định giữ từ gắn sao
+ * @returns {boolean} true nếu ghi thành công
+ */
+export function resetProgress(levels, { includeStarred = false } = {}) {
+  return levels.map(lvl => {
+    const ok = saveSRSRecords({}, lvl) && (!includeStarred || saveStarredWords(new Set(), lvl));
+    // Khóa lịch hẹn của phiên bản cũ, hiện không còn dùng
+    getStorage().removeItem(`mimikara_${lvl.toLowerCase()}_intraday_schedule`);
+    return ok;
+  }).every(Boolean);
+}
+
+const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+function getTimestamp(value) {
+  const time = value ? new Date(value).getTime() : 0;
+  return Number.isNaN(time) ? 0 : time;
+}
+
+// Bản ghi thật dùng `repetitions`; `reps` chỉ có trong các file sao lưu cũ
+function getRepetitions(record) {
+  return Number(record.repetitions ?? record.reps ?? 0) || 0;
+}
+
+/**
+ * Chọn bản ghi SRS cần giữ khi gộp: ưu tiên lần ôn mới hơn, sau đó số lần lặp nhiều hơn.
+ * Nếu bằng nhau hoàn toàn thì giữ bản trên máy.
+ */
+export function pickNewerRecord(current, incoming) {
+  const curTime = getTimestamp(current.lastReviewed);
+  const incTime = getTimestamp(incoming.lastReviewed);
+  if (incTime !== curTime) return incTime > curTime ? incoming : current;
+  return getRepetitions(incoming) > getRepetitions(current) ? incoming : current;
+}
+
+// Trả về null cho phần không có trong file, để chế độ Ghi đè không xóa nhầm dữ liệu trên máy
+function readBackupLevel(source) {
+  const starred = Array.isArray(source.starredList)
+    ? source.starredList
+    : Array.isArray(source.starred) ? source.starred : null;
+
+  return {
+    srsRecords: isPlainObject(source.srsRecords)
+      ? Object.fromEntries(Object.entries(source.srsRecords).filter(([, rec]) => isPlainObject(rec)))
+      : null,
+    // ID từ vựng là số; chuẩn hóa để starredSet.has(id) luôn khớp
+    starredList: starred ? starred.map(Number).filter(Number.isFinite) : null
+  };
+}
+
+/**
  * Khôi phục / Nhập dữ liệu người dùng từ file JSON
  * Hỗ trợ định dạng v2 (ALL_LEVELS đa cấp độ) và tương thích ngược v1 (đơn cấp độ).
  * Hỗ trợ 2 chế độ:
  *  - merge: true (mặc định - Gộp thông minh, ưu tiên bản ghi mới hơn, gộp sao)
- *  - merge: false (Ghi đè hoàn toàn dữ liệu)
- * 
+ *  - merge: false (Ghi đè các phần dữ liệu có trong file)
+ *
+ * File không hợp lệ bị từ chối trước khi ghi; nếu ghi thất bại giữa chừng thì hoàn nguyên dữ liệu cũ.
+ *
  * @param {string|Object} rawJsonOrObj
  * @param {Object} [options={ merge: true }]
  * @returns {Object} Kết quả import kèm summary
@@ -178,122 +235,77 @@ export function importAllUserData(rawJsonOrObj, options = { merge: true }) {
     }
   }
 
-  if (!data || typeof data !== 'object') {
+  if (!isPlainObject(data)) {
     throw new Error('Định dạng dữ liệu sao lưu không hợp lệ');
   }
 
-  // Chuẩn bị danh sách cấp độ cần cập nhật
-  const levelsToProcess = {};
   const standardLevels = ['N3', 'N2', 'N1'];
+  const levelsToProcess = {};
 
-  if (data.scope === 'ALL_LEVELS' && data.levels && typeof data.levels === 'object') {
+  if (data.scope === 'ALL_LEVELS' && isPlainObject(data.levels)) {
     // Định dạng Version 2: Đa cấp độ
     standardLevels.forEach(lvl => {
-      if (data.levels[lvl]) {
-        levelsToProcess[lvl] = {
-          srsRecords: data.levels[lvl].srsRecords || {},
-          starredList: Array.isArray(data.levels[lvl].starredList)
-            ? data.levels[lvl].starredList
-            : Array.isArray(data.levels[lvl].starred)
-            ? data.levels[lvl].starred
-            : []
-        };
-      }
+      if (isPlainObject(data.levels[lvl])) levelsToProcess[lvl] = readBackupLevel(data.levels[lvl]);
     });
   } else {
-    // Định dạng Version 1 (tương thích ngược) hoặc file 1 cấp độ
-    const singleLevel = (data.level && ['N1', 'N2', 'N3'].includes(String(data.level).toUpperCase()))
-      ? String(data.level).toUpperCase()
-      : 'N1';
-
-    levelsToProcess[singleLevel] = {
-      srsRecords: data.srsRecords || {},
-      starredList: Array.isArray(data.starredList)
-        ? data.starredList
-        : Array.isArray(data.starred)
-        ? data.starred
-        : []
-    };
+    // Định dạng Version 1 (tương thích ngược) hoặc file 1 cấp độ; file rất cũ không ghi level là N1
+    const level = data.level === undefined ? 'N1' : String(data.level).toUpperCase();
+    if (standardLevels.includes(level)) levelsToProcess[level] = readBackupLevel(data);
   }
 
-  const resultSummary = {
-    totalSRS: 0,
-    totalStarred: 0
-  };
+  const hasData = Object.values(levelsToProcess).some(l => l.srsRecords || l.starredList);
+  if (!hasData) {
+    throw new Error('File không chứa dữ liệu học Mimikara');
+  }
 
+  // Tính toàn bộ kết quả trước, rồi mới ghi
+  const previous = {};
+  const final = {};
   standardLevels.forEach(lvl => {
+    const curSRS = loadSRSRecords(lvl);
+    const curStarred = loadStarredWords(lvl);
+    previous[lvl] = { srs: curSRS, starred: curStarred };
+
     const incoming = levelsToProcess[lvl];
-    if (!incoming) {
-      // Nếu cấp độ này không có trong file backup
-      const currentSRS = loadSRSRecords(lvl);
-      const currentStarred = loadStarredWords(lvl);
-      resultSummary[lvl] = {
-        srsCount: Object.keys(currentSRS).length,
-        starredCount: currentStarred.size,
-        updated: false
-      };
-      resultSummary.totalSRS += resultSummary[lvl].srsCount;
-      resultSummary.totalStarred += resultSummary[lvl].starredCount;
-      return;
-    }
+    let srs = curSRS;
+    let starred = curStarred;
 
-    let finalSRS = {};
-    let finalStarred = new Set();
-
-    if (shouldMerge) {
-      // 1. Merge SRS thông minh
-      const currentSRS = loadSRSRecords(lvl);
-      finalSRS = { ...currentSRS };
-
-      for (const [wordId, incRecord] of Object.entries(incoming.srsRecords || {})) {
-        const curRecord = finalSRS[wordId];
-        if (!curRecord) {
-          finalSRS[wordId] = incRecord;
-        } else {
-          // So sánh lastReviewed hoặc reps
-          const curTime = curRecord.lastReviewed ? new Date(curRecord.lastReviewed).getTime() : 0;
-          const incTime = incRecord.lastReviewed ? new Date(incRecord.lastReviewed).getTime() : 0;
-
-          if (incTime > curTime) {
-            finalSRS[wordId] = incRecord;
-          } else if (incTime === curTime) {
-            const curReps = curRecord.reps || 0;
-            const incReps = incRecord.reps || 0;
-            finalSRS[wordId] = incReps >= curReps ? incRecord : curRecord;
-          }
-          // Ngược lại giữ nguyên curRecord
-        }
+    if (incoming?.srsRecords) {
+      srs = shouldMerge ? { ...curSRS } : {};
+      for (const [wordId, record] of Object.entries(incoming.srsRecords)) {
+        srs[wordId] = srs[wordId] ? pickNewerRecord(srs[wordId], record) : record;
       }
-
-      // 2. Merge Starred thông minh (Hợp 2 tập hợp)
-      const currentStarred = loadStarredWords(lvl);
-      finalStarred = new Set([...currentStarred, ...(incoming.starredList || [])]);
-    } else {
-      // Ghi đè toàn bộ (Overwrite)
-      finalSRS = { ...(incoming.srsRecords || {}) };
-      finalStarred = new Set(incoming.starredList || []);
     }
+    if (incoming?.starredList) {
+      starred = new Set(shouldMerge ? [...curStarred, ...incoming.starredList] : incoming.starredList);
+    }
+    final[lvl] = { srs, starred };
+  });
 
-    // Lưu xuống storage
-    saveSRSRecords(finalSRS, lvl);
-    saveStarredWords(finalStarred, lvl);
+  const writtenOk = Object.keys(levelsToProcess).every(lvl =>
+    saveSRSRecords(final[lvl].srs, lvl) && saveStarredWords(final[lvl].starred, lvl)
+  );
+  if (!writtenOk) {
+    Object.keys(levelsToProcess).forEach(lvl => {
+      saveSRSRecords(previous[lvl].srs, lvl);
+      saveStarredWords(previous[lvl].starred, lvl);
+    });
+    throw new Error('Không ghi được dữ liệu vào trình duyệt (có thể đã hết dung lượng). Dữ liệu cũ được giữ nguyên.');
+  }
 
-    const srsCount = Object.keys(finalSRS).length;
-    const starredCount = finalStarred.size;
-
-    resultSummary[lvl] = {
-      srsCount,
-      starredCount,
-      updated: true
-    };
+  const resultSummary = { totalSRS: 0, totalStarred: 0 };
+  standardLevels.forEach(lvl => {
+    const srsCount = Object.keys(final[lvl].srs).length;
+    const starredCount = final[lvl].starred.size;
+    resultSummary[lvl] = { srsCount, starredCount, updated: Boolean(levelsToProcess[lvl]) };
     resultSummary.totalSRS += srsCount;
     resultSummary.totalStarred += starredCount;
   });
 
   // Khôi phục cài đặt nếu có
-  if (data.settings && typeof data.settings === 'object') {
+  if (isPlainObject(data.settings)) {
     try {
-      if (data.settings.currentLevel && ['N1', 'N2', 'N3'].includes(data.settings.currentLevel)) {
+      if (standardLevels.includes(data.settings.currentLevel)) {
         getStorage().setItem('mimikara_level', data.settings.currentLevel);
       }
       if (data.settings.darkMode !== undefined) {
@@ -409,6 +421,14 @@ export function calculateNextReview(currentRecord, rating, now = new Date()) {
     ? Math.max(interval, (interval + t) / 2)
     : interval;
 
+  // Ôn trước hạn: chu kỳ chỉ được tăng theo tỉ lệ thời gian đã thực sự trôi qua, để việc ôn đi ôn lại
+  // trong cùng một ngày không đẩy thẻ ra xa hàng tháng.
+  const prevInterval = interval;
+  const isEarlyReview = state === 'review' && Boolean(prev.lastReviewed) && prevInterval > 0 && t < prevInterval;
+  const limitEarlyGrowth = (nextInterval) => isEarlyReview
+    ? Math.round(prevInterval + Math.max(0, nextInterval - prevInterval) * (t / prevInterval))
+    : nextInterval;
+
   // 3. State transitions & interval calculations
   if (rating === 1) { // Again (Quên / Chưa nhớ)
     if (isLearnedCard) {
@@ -441,7 +461,7 @@ export function calculateNextReview(currentRecord, rating, now = new Date()) {
       step = 1;
     } else {
       state = 'review';
-      interval = Math.max(1, Math.round(interval * 1.2));
+      interval = limitEarlyGrowth(Math.min(365, Math.max(1, Math.round(interval * 1.2))));
       stability = interval;
       repetitions += 1;
       stage = 'hard';
@@ -453,11 +473,11 @@ export function calculateNextReview(currentRecord, rating, now = new Date()) {
       priorInterval = null;
     } else if (repetitions === 0) {
       interval = 1;
-    } else if (repetitions === 1) {
-      interval = 3;
+    } else if (repetitions === 1 && interval < 3) {
+      interval = limitEarlyGrowth(3);
     } else {
       const factor = easeFactor * (1 + (10 - difficulty) * 0.03);
-      interval = Math.min(365, Math.max(interval + 1, Math.round(I_eff * factor)));
+      interval = limitEarlyGrowth(Math.min(365, Math.max(interval + 1, Math.round(I_eff * factor))));
     }
     state = 'review';
     repetitions += 1;
@@ -465,13 +485,16 @@ export function calculateNextReview(currentRecord, rating, now = new Date()) {
     stage = 'good';
     step = 0;
   } else if (rating === 4) { // Easy (Rất vững)
-    if (repetitions === 0) {
+    if (state === 'relearning' && priorInterval && priorInterval > 1) {
+      // Học lại mà thấy Rất vững thì không được ngắn hơn mức Nhớ tốt
+      interval = Math.min(365, Math.max(4, Math.round(priorInterval * 1.3)));
+    } else if (repetitions === 0) {
       interval = 4;
-    } else if (repetitions === 1) {
-      interval = 7;
+    } else if (repetitions === 1 && interval < 7) {
+      interval = limitEarlyGrowth(7);
     } else {
       const factor = easeFactor * 1.35 * (1 + (10 - difficulty) * 0.04);
-      interval = Math.min(365, Math.max(interval + 2, Math.round(I_eff * factor)));
+      interval = limitEarlyGrowth(Math.min(365, Math.max(interval + 2, Math.round(I_eff * factor))));
     }
     state = 'review';
     repetitions += 1;
@@ -791,33 +814,45 @@ export function getSRSAnalytics(allWords = [], srsRecords = {}, now = new Date()
 }
 
 /**
- * Storage key for Intraday Short-Term Learning Schedule (1m, 6m, 10m)
+ * Cập nhật SRS từ kết quả bài tập (Trắc nghiệm / Điền câu).
+ * Thẻ chưa đến hạn mà trả lời đúng thì giữ nguyên lịch; thẻ đang chờ ôn lại sau khi quên
+ * mà sai tiếp thì không bị tính thêm một lần quên.
  */
-export function getIntradayStorageKey(level = 'N1') {
-  return `mimikara_${level.toLowerCase()}_intraday_schedule`;
+export function applyQuizResult(record, isCorrect, now = new Date()) {
+  const notDueYet = record?.nextReview && getTimestamp(record.nextReview) > new Date(now).getTime();
+  if (notDueYet && (isCorrect || record.stage === 'again')) return record;
+  return calculateNextReview(record, isCorrect ? 3 : 1, now);
 }
 
 /**
- * Load active intraday learning schedule for a given JLPT level
+ * Các từ đã học và đến hạn ôn (không gồm từ mới), sắp theo độ ưu tiên của getSmartStudyQueue
  */
-export function loadIntradaySchedule(level = 'N1') {
-  try {
-    const raw = getStorage().getItem(getIntradayStorageKey(level));
-    return raw ? JSON.parse(raw) : {};
-  } catch (e) {
-    return {};
-  }
+export function getDueReviewQueue(words, srsRecords = {}, now = new Date()) {
+  const studied = words.filter(w => {
+    const rec = srsRecords[w.id];
+    return rec && rec.state !== 'new';
+  });
+  return getSmartStudyQueue(getDueWords(studied, srsRecords, now), srsRecords, {}, now);
 }
 
 /**
- * Save active intraday learning schedule for a given JLPT level
+ * Lịch hẹn ngắn hạn (1 / 6 / 10 phút), suy ra trực tiếp từ bản ghi SRS nên luôn khớp với dữ liệu
+ * đã lưu, kể cả sau khi làm bài tập, khôi phục sao lưu hoặc đồng bộ từ tab khác.
  */
-export function saveIntradaySchedule(schedule, level = 'N1') {
-  try {
-    getStorage().setItem(getIntradayStorageKey(level), JSON.stringify(schedule || {}));
-  } catch (e) {
-    console.error('Failed to save intraday schedule', e);
+export function buildIntradaySchedule(words, srsRecords = {}) {
+  const schedule = {};
+  for (const word of words) {
+    const rec = srsRecords[word.id];
+    if (!rec || (rec.state !== 'learning' && rec.state !== 'relearning')) continue;
+    if (!(rec.interval < 1) || !rec.nextReview) continue;
+    schedule[word.id] = {
+      wordId: word.id,
+      wordText: word.word || '',
+      dueAt: getTimestamp(rec.nextReview),
+      intervalLabel: formatIntervalLabel(rec.interval)
+    };
   }
+  return schedule;
 }
 
 /**

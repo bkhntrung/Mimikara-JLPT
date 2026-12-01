@@ -24,6 +24,7 @@ import {
   getAllUserDataSummary 
 } from '../utils/srs';
 import { downloadAnkiTSV } from '../utils/ankiExport';
+import ResetProgress from './ResetProgress';
 
 export default function StatsModal({
   isOpen,
@@ -33,7 +34,8 @@ export default function StatsModal({
   unitSummaries = [],
   srsRecords = {},
   starredSet = new Set(),
-  onRestoreData
+  onRestoreData,
+  onResetDone
 }) {
   const [backupStatus, setBackupStatus] = useState(null);
   const [mergeMode, setMergeMode] = useState(true); // true: Gộp thông minh, false: Ghi đè
@@ -68,7 +70,7 @@ export default function StatsModal({
   // Find max count in 7-day forecast for bar heights normalization
   const maxForecastCount = Math.max(1, ...forecast7Days.map(f => f.count));
 
-  // Export JSON Backup toàn bộ 3 cấp độ (N3 + N2 + N1) Version 2
+  // Export JSON Backup toàn bộ 3 cấp độ (N3 + N2 + N1) Version 2. Trả về true nếu xuất được file
   const handleExportBackupAll = () => {
     try {
       const backupData = exportAllUserData();
@@ -91,6 +93,7 @@ export default function StatsModal({
         message: `Đã xuất thành công file sao lưu toàn diện ${fileName} (${backupData.summary.totalSRS} từ SRS, ${backupData.summary.totalStarred} từ ⭐)!`
       });
       setTimeout(() => setBackupStatus(null), 5000);
+      return true;
     } catch (err) {
       console.error('Export error:', err);
       setBackupStatus({
@@ -98,6 +101,7 @@ export default function StatsModal({
         message: 'Có lỗi xảy ra khi tạo file sao lưu: ' + err.message
       });
       setTimeout(() => setBackupStatus(null), 5000);
+      return false;
     }
   };
 
@@ -632,6 +636,13 @@ export default function StatsModal({
             </p>
           </div>
         </div>
+
+        <ResetProgress
+          summary={allLevelsSummary}
+          onBackup={handleExportBackupAll}
+          onResetDone={onResetDone}
+          onStatus={setBackupStatus}
+        />
 
       </div>
     </div>
