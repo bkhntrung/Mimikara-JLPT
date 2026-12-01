@@ -1,15 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Search, 
-  Filter, 
-  Volume2, 
-  Star, 
-  ChevronDown, 
-  ChevronUp, 
-  Layers, 
-  CheckCircle2, 
-  Sparkles,
-  ExternalLink
+import {
+  Search,
+  Volume2,
+  Star,
+  ChevronDown,
+  ChevronUp,
+  CheckCircle2
 } from 'lucide-react';
 import { speakJapanese, stopSpeech } from '../utils/audio';
 import { formatRelatedRuby, formatExampleMeaning } from '../utils/text';
@@ -17,7 +13,6 @@ import { formatRelatedRuby, formatExampleMeaning } from '../utils/text';
 export default function DictionaryView({
   allWords,
   currentUnit,
-  onSelectUnit,
   srsRecords,
   starredSet,
   onToggleStar,

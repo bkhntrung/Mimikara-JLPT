@@ -6,145 +6,6 @@ import { makeRubyCloze, formatRelatedRuby } from './text.js';
  */
 
 /**
- * Lọc & phân tầng từ vựng theo tiến độ học của người dùng (Spaced Repetition & SRS Records)
- * 
- * @param {Array} unitWords - Danh sách từ trong Unit đang chọn
- * @param {Array} allWords - Toàn bộ từ vựng của cấp độ
- * @param {Object} srsRecords - Bản ghi SRS từ LocalStorage
- * @param {Set|Object} starredSet - Tập hợp ID từ vựng đã đánh dấu sao
- * @param {string} studyScope - 'studied' (Đã & Đang học - Mặc định) | 'weak' (Hay quên & Cần ôn) | 'all' (Toàn bộ Unit)
- * @param {Date} now - Thời điểm tính toán
- * @returns {Object} { words, fallbackAllStudied, fallbackAllWeak, stats }
- */
-export function filterWordsByStudyScope(unitWords = [], allWords = [], srsRecords = {}, starredSet = new Set(), studyScope = 'studied', now = new Date()) {
-  const nowDate = now instanceof Date ? now : new Date(now);
-
-  const isWordStarred = (wordId) => {
-    if (starredSet instanceof Set) return starredSet.has(wordId);
-    if (starredSet && typeof starredSet === 'object') return Boolean(starredSet[wordId]);
-    return false;
-  };
-
-  const getWordStatus = (w) => {
-    const rec = srsRecords?.[w.id];
-    const isStarred = isWordStarred(w.id);
-    // Từ đã/đang học: Có bản ghi SRS khác 'new', hoặc đã được gắn sao
-    const isStudied = Boolean((rec && rec.state !== 'new' && rec.stage && rec.stage !== 'new') || isStarred);
-
-    let isDue = false;
-    if (rec?.nextReview) {
-      try {
-        isDue = new Date(rec.nextReview) <= nowDate;
-      } catch {
-        isDue = false;
-      }
-    }
-
-    // Từ yếu hoặc cần ôn: Đã học VÀ (Again, Hard, Leech, Gắn sao, hoặc Đã đến hạn)
-    const isWeakOrDue = Boolean(
-      isStudied && (
-        rec?.stage === 'again' ||
-        rec?.stage === 'hard' ||
-        rec?.isLeech === true ||
-        isStarred ||
-        isDue
-      )
-    );
-
-    return { rec, isStarred, isStudied, isWeakOrDue };
-  };
-
-  const studiedInUnit = unitWords.filter(w => getWordStatus(w).isStudied);
-  const weakInUnit = unitWords.filter(w => getWordStatus(w).isWeakOrDue);
-  const studiedInAll = allWords.filter(w => getWordStatus(w).isStudied);
-  const weakInAll = allWords.filter(w => getWordStatus(w).isWeakOrDue);
-
-  const stats = {
-    studiedInUnitCount: studiedInUnit.length,
-    weakInUnitCount: weakInUnit.length,
-    studiedInAllCount: studiedInAll.length,
-    weakInAllCount: weakInAll.length,
-    unitTotalCount: unitWords.length
-  };
-
-  if (studyScope === 'weak') {
-    return {
-      words: weakInUnit,
-      fallbackAllWeak: weakInAll,
-      fallbackAllStudied: studiedInAll,
-      stats
-    };
-  }
-
-  if (studyScope === 'all') {
-    return {
-      words: unitWords,
-      fallbackAllStudied: studiedInAll,
-      fallbackAllWeak: weakInAll,
-      stats
-    };
-  }
-
-  // Mặc định: 'studied' (Từ Đã & Đang học)
-  return {
-    words: studiedInUnit,
-    fallbackAllStudied: studiedInAll,
-    fallbackAllWeak: weakInAll,
-    stats
-  };
-}
-
-/**
- * Tính hạn mức quota câu hỏi ưu tiên cho từng từ vựng dựa trên trạng thái ghi nhớ
- * Từ yếu / hay quên xuất hiện nhiều góc hỏi & câu ví dụ hơn; từ vững xuất hiện vừa đủ
- * 
- * @param {Object} word - Từ vựng
- * @param {Object} srsRecords - Bản ghi SRS
- * @param {Set|Object} starredSet - Tập từ gắn sao
- * @param {string} studyScope - Phạm vi học
- * @param {Date} now - Thời điểm tính toán
- * @returns {number} Số lượng câu hỏi tối đa nên sinh cho từ này (1 - 4)
- */
-export function getWordQuestionQuota(word, srsRecords = {}, starredSet = new Set(), studyScope = 'studied', now = new Date()) {
-  const rec = srsRecords?.[word.id];
-  const isStarred = starredSet instanceof Set 
-    ? starredSet.has(word.id) 
-    : (starredSet && typeof starredSet === 'object' && Boolean(starredSet[word.id]));
-  const nowDate = now instanceof Date ? now : new Date(now);
-
-  if (rec?.stage === 'again' || rec?.isLeech) {
-    return 4; // Ưu tiên cao nhất
-  }
-
-  let isDue = false;
-  if (rec?.nextReview) {
-    try {
-      isDue = new Date(rec.nextReview) <= nowDate;
-    } catch {
-      isDue = false;
-    }
-  }
-
-  if (rec?.stage === 'hard' || isStarred || isDue) {
-    return 3;
-  }
-
-  if (rec?.stage === 'good') {
-    return 2;
-  }
-
-  if (rec?.stage === 'easy') {
-    return 1;
-  }
-
-  // Từ mới (chưa có trong SRS)
-  if (studyScope === 'all') {
-    return 2;
-  }
-  return 1;
-}
-
-/**
  * Trải đều và giãn cách các câu hỏi có cùng từ đích (target.id) để không nằm sát cạnh nhau
  * Đồng thời ưu tiên các câu hỏi của từ yếu lên trước
  * 
@@ -270,23 +131,12 @@ export function getSmartDistractors(targetWord, unitWords = [], allWords = [], c
  * Khai thác tối đa toàn bộ câu ví dụ (w.examples) cho mỗi từ vựng
  */
 export function buildClozeSentenceQuestions(unitWords, allWords, options = {}) {
-  const { 
-    expandAllExamples = true, 
-    srsRecords = null, 
-    starredSet = null, 
-    studyScope = 'all' 
-  } = options;
+  const { expandAllExamples = true } = options;
 
   const eligible = [];
 
   for (const w of unitWords) {
     if (!w.examples || w.examples.length === 0) continue;
-
-    // Giới hạn số câu ví dụ theo quota SRS nếu có cung cấp
-    let maxQuota = 999;
-    if (srsRecords) {
-      maxQuota = getWordQuestionQuota(w, srsRecords, starredSet, studyScope);
-    }
 
     if (!expandAllExamples) {
       // Chế độ 1 câu ví dụ duy nhất cho mỗi từ (không lặp từ trong cùng 1 bài thi)
@@ -314,7 +164,6 @@ export function buildClozeSentenceQuestions(unitWords, allWords, options = {}) {
       let fallbackFirst = null;
 
       for (let exIdx = 0; exIdx < w.examples.length; exIdx++) {
-        if (addedForWord >= maxQuota) break;
         const ex = w.examples[exIdx];
         const res = makeRubyCloze(ex.rubyHtml, ex.japanese, w.word, w.reading);
 
@@ -509,13 +358,7 @@ export function buildCombinedClozeQuestions(unitWords, allWords, options = {}) {
 export function buildQuizQuestions(unitWords, allWords, mode = 'kanji_to_meaning', options = {}) {
   if (!unitWords || unitWords.length === 0) return [];
 
-  const {
-    srsRecords = null,
-    starredSet = null,
-    studyScope = 'all',
-    adaptiveRepeat = false,
-    strictPool = false
-  } = options;
+  const { strictPool = false } = options;
 
   // =========================================================================
   // CHẾ ĐỘ 5: TỔNG HỢP ĐA CHIỀU (ALL ANGLES)
@@ -724,73 +567,7 @@ export function buildQuizQuestions(unitWords, allWords, mode = 'kanji_to_meaning
       ...angleOverride,
       options: optionsList
     });
-
-    // Nếu kích hoạt lặp thích ứng cho từ yếu/đang học (Again, Hard, Leech)
-    if (adaptiveRepeat && srsRecords) {
-      const rec = srsRecords[target.id];
-      if (rec?.stage === 'again' || rec?.stage === 'hard' || rec?.isLeech) {
-        const repeatDistractors = getSmartDistractors(target, unitWords, allWords, 3);
-        questions.push({
-          id: `quiz_${target.id}_repeat`,
-          target,
-          mode,
-          isAdaptiveRepeat: true,
-          ...angleOverride,
-          options: [target, ...repeatDistractors].sort(() => Math.random() - 0.5)
-        });
-      }
-    }
   }
 
   return interleaveQuestionsByTarget(questions);
-}
-
-/**
- * Tạo câu hỏi ôn lại (Retry Question) khi người dùng trả lời sai
- * Đảo lại vị trí đáp án hoặc sinh distractors mới hoàn toàn để chống nhớ vẹt vị trí
- * 
- * @param {Object} failedQuestion - Câu hỏi vừa trả lời sai
- * @param {Array} unitWords - Danh sách từ trong Unit
- * @param {Array} allWords - Toàn bộ từ vựng
- * @returns {Object} Câu hỏi retry mới
- */
-export function createRetryQuestion(failedQuestion, unitWords = [], allWords = []) {
-  const retryCount = (failedQuestion.retryCount || 0) + 1;
-  const target = failedQuestion.target;
-  let options = [];
-
-  const isSynAnt = failedQuestion.mode === 'synonym_antonym' || failedQuestion.questionAngle === 'synonym_antonym';
-
-  if (isSynAnt) {
-    // Đảo lại thứ tự options hiện tại
-    options = [...failedQuestion.options].sort(() => Math.random() - 0.5);
-  } else {
-    // Sinh bộ từ gây nhiễu mới
-    const distractors = getSmartDistractors(target, unitWords, allWords, 3);
-    options = [target, ...distractors].sort(() => Math.random() - 0.5);
-  }
-
-  return {
-    ...failedQuestion,
-    id: `${failedQuestion.id}_retry_${retryCount}_${Date.now()}`,
-    isRetry: true,
-    retryCount,
-    options
-  };
-}
-
-/**
- * Chèn câu hỏi ôn lại vào hàng đợi sau một khoảng cách spacing (mặc định sau 3-4 câu)
- * 
- * @param {Array} questionQueue - Hàng đợi câu hỏi hiện tại
- * @param {number} currentIndex - Vị trí câu hỏi hiện tại
- * @param {Object} retryQuestion - Câu hỏi ôn lại
- * @param {number} spacing - Khoảng cách chèn lùi về sau (mặc định 4)
- * @returns {Array} Hàng đợi câu hỏi mới
- */
-export function insertRetryQuestion(questionQueue, currentIndex, retryQuestion, spacing = 4) {
-  const newQueue = [...questionQueue];
-  const insertIdx = Math.min(newQueue.length, currentIndex + spacing);
-  newQueue.splice(insertIdx, 0, retryQuestion);
-  return newQueue;
 }

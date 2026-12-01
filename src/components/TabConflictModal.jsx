@@ -1,5 +1,9 @@
 import React from 'react';
-import { ShieldAlert, Zap, RefreshCw, Layers } from 'lucide-react';
+import {
+  ShieldAlert,
+  Zap,
+  RefreshCw
+} from 'lucide-react';
 
 export default function TabConflictModal({
   isOpen,

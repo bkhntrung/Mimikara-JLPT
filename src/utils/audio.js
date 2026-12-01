@@ -1,6 +1,5 @@
 // Web Speech API wrapper for Native Japanese TTS with preloaded voices and speed control
 
-let currentUtterance = null;
 let jaVoice = null;
 
 function loadVoices() {
@@ -52,7 +51,6 @@ export function speakJapanese(text, rate = 1.0) {
     utterance.voice = jaVoice;
   }
 
-  currentUtterance = utterance;
   window.speechSynthesis.speak(utterance);
 }
 

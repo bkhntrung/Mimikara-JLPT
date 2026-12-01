@@ -1,21 +1,14 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { 
-  CheckCircle2, 
-  XCircle, 
-  RotateCcw, 
-  Volume2, 
-  Sparkles, 
-  Trophy, 
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+  Volume2,
+  Trophy,
   ArrowRight,
   Flame,
   FileQuestion,
   Lightbulb,
-  BookOpen,
-  Layers,
-  Link2,
-  Zap,
-  Target,
-  Repeat,
   AlertCircle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -26,14 +19,9 @@ import { formatExampleMeaning } from '../utils/text';
 export default function ClozeQuiz({
   allWords,
   currentUnit,
-  currentLevel = 'N1',
   furiganaMode,
   soundSpeed,
   onQuizSRSSync,
-  srsRecords = {},
-  starredSet = new Set(),
-  onSwitchToFlashcard,
-  onSelectUnit,
   isActive = true
 }) {
   const [questions, setQuestions] = useState([]);
@@ -48,12 +36,6 @@ export default function ClozeQuiz({
   // Danh sách các từ làm sai để luyện lại ở cuối phiên
   const [wrongWordsMap, setWrongWordsMap] = useState({});
 
-  // Giữ ref cho srsRecords và starredSet để không kích hoạt re-init quiz khi trả lời câu hỏi
-  const srsRecordsRef = useRef(srsRecords);
-  const starredSetRef = useRef(starredSet);
-  srsRecordsRef.current = srsRecords;
-  starredSetRef.current = starredSet;
-
   const unitPool = useMemo(() => {
     return currentUnit === 0 
       ? allWords 
@@ -61,13 +43,9 @@ export default function ClozeQuiz({
   }, [allWords, currentUnit]);
 
   // Mỗi từ một câu, xen kẽ câu ví dụ và cụm từ.
-  // TÁCH BIỆT KHỎI srsRecords để khi click đáp án đồng bộ SRS KHÔNG LÀM RESET BÀI THI
+  // Không phụ thuộc dữ liệu ôn, để việc trả lời không làm dựng lại bài
   const buildUnitQuestions = () => buildCombinedClozeQuestions(unitPool, allWords, {
-    expandAllExamples: false,
-    srsRecords: srsRecordsRef.current,
-    starredSet: starredSetRef.current,
-    studyScope: 'all',
-    strictPool: false
+    expandAllExamples: false
   });
 
   const resetProgress = () => {

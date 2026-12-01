@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { RotateCcw } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import mimikaraN1 from './data/mimikara_n1.json';
-import mimikaraN2 from './data/mimikara_n2.json';
-import mimikaraN3 from './data/mimikara_n3.json';
 import Header from './components/Header';
 import FlashcardDeck from './components/FlashcardDeck';
 import QuizMode from './components/QuizMode';
@@ -28,12 +25,7 @@ import {
 import { speakJapanese, stopSpeech } from './utils/audio';
 import { seededShuffle } from './utils/shuffle';
 import { TabSyncManager } from './utils/tabSync';
-
-const DATASETS = {
-  N1: mimikaraN1,
-  N2: mimikaraN2,
-  N3: mimikaraN3
-};
+import { DATASETS, isLevel, loadLevelData } from './data/levels';
 
 const FURIGANA_MODES = ['show', 'hover', 'hide'];
 const SOUND_SPEEDS = [0.8, 1.0, 1.2];
@@ -51,10 +43,12 @@ function loadSavedUnit(level) {
 export default function App() {
   // Level State: 'N1' | 'N2' | 'N3'
   const [currentLevel, setCurrentLevel] = useState(() => {
-    return localStorage.getItem('mimikara_level') || 'N1';
+    // main.jsx đã tải sẵn dữ liệu của cấp độ này
+    const saved = localStorage.getItem('mimikara_level');
+    return isLevel(saved) ? saved : 'N1';
   });
 
-  const activeData = DATASETS[currentLevel] || DATASETS.N1;
+  const activeData = DATASETS[currentLevel];
   const allWords = activeData.vocabulary || [];
   const unitSummaries = activeData.unitSummaries || [];
 
@@ -220,9 +214,6 @@ export default function App() {
     stopSpeech();
   }, [setActiveDue]);
 
-  // Không tự ý đánh giá mức 2 (Hơi khó - 6 phút) khi chỉ lật thẻ xem mặt sau
-  const markCurrentWordAsLearningIfNeeded = useCallback(() => {}, []);
-
   // Initialize TabSyncManager for Multi-tab Conflict Prevention & Real-time Sync
   // Khởi tạo một lần duy nhất cho vòng đời của tab trình duyệt này (không hủy tạo lại khi chuyển N1, N2, N3)
   useEffect(() => {
@@ -267,8 +258,19 @@ export default function App() {
   }, [darkMode]);
 
   // Level change handler
-  const handleSelectLevel = useCallback((lvl) => {
-    if (lvl === currentLevel) return;
+  const requestedLevelRef = useRef(currentLevel);
+  const handleSelectLevel = useCallback(async (lvl) => {
+    requestedLevelRef.current = lvl;
+    if (lvl === currentLevelRef.current) return;
+    try {
+      await loadLevelData(lvl);
+    } catch (e) {
+      console.error('Failed to load level data', e);
+      showToast(`Không tải được dữ liệu ${lvl}. Hãy tải lại trang.`);
+      return;
+    }
+    // Người dùng đã chọn cấp độ khác trong lúc chờ tải
+    if (requestedLevelRef.current !== lvl) return;
     stopSpeech();
     setCurrentLevel(lvl);
     currentLevelRef.current = lvl;
@@ -279,7 +281,7 @@ export default function App() {
     setIsShuffled(false);
     setIsSessionCompleted(false);
     reloadFromStorage(lvl);
-  }, [currentLevel, reloadFromStorage]);
+  }, [reloadFromStorage, showToast]);
 
   // Filter words for current unit (TÁCH BIỆT srsRecords để danh sách trong phiên học ổn định, không bị xáo trộn giữa chừng)
   const activeWords = useMemo(() => {
@@ -294,7 +296,7 @@ export default function App() {
     return list;
   }, [allWords, currentUnit, isShuffled, shuffleSeed]);
 
-  // Luôn cập nhật ref đồng bộ để markCurrentWordAsLearningIfNeeded luôn có dữ liệu mới nhất
+  // Luôn cập nhật ref đồng bộ để các handler luôn có dữ liệu mới nhất
   activeWordsRef.current = activeWords;
   currentIndexRef.current = currentIndex;
   isFlippedRef.current = isFlipped;
@@ -398,14 +400,13 @@ export default function App() {
 
   const handleShuffle = useCallback(() => {
     stopSpeech();
-    markCurrentWordAsLearningIfNeeded();
     setIsShuffled(prev => !prev);
     setShuffleSeed(Date.now());
     setCurrentIndex(0);
     setIsFlipped(false);
     setIsSessionCompleted(false);
     sessionInitialRecordsRef.current = {};
-  }, [markCurrentWordAsLearningIfNeeded]);
+  }, []);
 
   const handleRestartSession = useCallback(() => {
     stopSpeech();
@@ -630,22 +631,7 @@ export default function App() {
       setDarkMode(restoreResult.settings.darkMode);
     }
 
-    // 3. Tương thích ngược với object đơn lẻ { level, srsRecords, starredList }
-    if (restoreResult?.srsRecords && restoreResult?.level) {
-      const lvl = restoreResult.level;
-      saveSRSRecords(restoreResult.srsRecords, lvl);
-      if (Array.isArray(restoreResult.starredList)) {
-        saveStarredWords(new Set(restoreResult.starredList), lvl);
-      }
-      if (lvl === currentLevel) {
-        setSrsRecords(restoreResult.srsRecords);
-        if (Array.isArray(restoreResult.starredList)) {
-          setStarredSet(new Set(restoreResult.starredList));
-        }
-      }
-    }
-
-    // 4. Phát tín hiệu đồng bộ cho các tab khác
+    // 3. Phát tín hiệu đồng bộ cho các tab khác
     tabSyncRef.current?.broadcastDataUpdate(currentLevel, 'restore');
   }, [currentLevel, handleSelectLevel, reloadFromStorage]);
 
@@ -673,7 +659,6 @@ export default function App() {
 
   // Navigation handler
   const handleNavigate = useCallback((direction) => {
-    markCurrentWordAsLearningIfNeeded();
     stopSpeech();
     setIsFlipped(false);
     // Đang hiện thẻ đến hạn: chuyển thẻ nghĩa là "Để sau", không đổi vị trí thẻ bị che bên dưới
@@ -762,7 +747,6 @@ export default function App() {
           handleRateSRS(curWord.id, Number(e.key));
         }
       } else if (e.key === 'q' || e.key === 'Q') {
-        markCurrentWordAsLearningIfNeeded();
         setStudyMode(prev => {
           const modes = ['flashcard', 'exercise', 'dictionary'];
           const nextIdx = (modes.indexOf(prev) + 1) % modes.length;
@@ -791,10 +775,7 @@ export default function App() {
         onSelectUnit={setCurrentUnit}
         unitSummaries={unitSummaries}
         studyMode={studyMode}
-        onSelectMode={(mode) => {
-          markCurrentWordAsLearningIfNeeded();
-          setStudyMode(mode);
-        }}
+        onSelectMode={setStudyMode}
         furiganaMode={furiganaMode}
         onToggleFurigana={handleToggleFurigana}
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -823,7 +804,6 @@ export default function App() {
             isSessionCompleted={isSessionCompleted}
             onRestartSession={handleRestartSession}
             onSwitchToQuiz={() => handleSelectExercise('meaning')}
-            onSwitchToCloze={() => handleSelectExercise('cloze')}
             onUndo={handleUndo}
             canUndo={canUndo}
             activeDueWord={activeDueWord}
@@ -848,14 +828,9 @@ export default function App() {
             isActive={isQuizVisible && !isTabLocked && !isModalOpen}
             allWords={allWords}
             currentUnit={currentUnit}
-            currentLevel={currentLevel}
             furiganaMode={furiganaMode}
             soundSpeed={soundSpeed}
             onQuizSRSSync={handleQuizSRSSync}
-            srsRecords={srsRecords}
-            starredSet={starredSet}
-            onSwitchToFlashcard={() => setStudyMode('flashcard')}
-            onSelectUnit={setCurrentUnit}
           />
           </div>
         )}
@@ -866,14 +841,9 @@ export default function App() {
             isActive={isClozeVisible && !isTabLocked && !isModalOpen}
             allWords={allWords}
             currentUnit={currentUnit}
-            currentLevel={currentLevel}
             furiganaMode={furiganaMode}
             soundSpeed={soundSpeed}
             onQuizSRSSync={handleQuizSRSSync}
-            srsRecords={srsRecords}
-            starredSet={starredSet}
-            onSwitchToFlashcard={() => setStudyMode('flashcard')}
-            onSelectUnit={setCurrentUnit}
           />
           </div>
         )}
@@ -882,7 +852,6 @@ export default function App() {
           <DictionaryView
             allWords={allWords}
             currentUnit={currentUnit}
-            onSelectUnit={setCurrentUnit}
             srsRecords={srsRecords}
             starredSet={starredSet}
             onToggleStar={handleToggleStar}

@@ -1,23 +1,18 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { 
-  Volume2, 
-  RotateCw, 
-  Star, 
-  ChevronLeft, 
-  ChevronRight, 
-  Shuffle, 
-  Sparkles, 
-  Lightbulb, 
-  BookOpen, 
-  Type, 
-  Volume1,
-  VolumeX, 
-  Check, 
-  HelpCircle,
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  Volume2,
+  RotateCw,
+  Star,
+  ChevronLeft,
+  ChevronRight,
+  Shuffle,
+  Sparkles,
+  Lightbulb,
+  BookOpen,
+  Type,
+  VolumeX,
+  Check,
   BrainCircuit,
-  MessageSquareQuote,
-  Flame,
-  ArrowRight,
   Trophy,
   RotateCcw,
   CheckCircle2
@@ -29,10 +24,6 @@ import {
   formatCountdownMMSS
 } from '../utils/srs';
 import { formatRelatedRuby, makeRubyCloze, formatExampleMeaning } from '../utils/text';
-
-function escapeRegExp(string) {
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 /**
  * Trích xuất câu khuyết ngữ cảnh (Cloze Deletion) từ ví dụ của từ vựng
@@ -104,7 +95,6 @@ export default function FlashcardDeck({
   isSessionCompleted = false,
   onRestartSession,
   onSwitchToQuiz,
-  onSwitchToCloze,
   onUndo,
   canUndo = false,
   activeDueWord = null,
@@ -209,6 +199,16 @@ export default function FlashcardDeck({
     return () => window.removeEventListener('keydown', handleDeckKeys);
   }, []);
 
+  const isStarred = starredSet.has(currentWord?.id);
+  const srsInfo = srsRecords[currentWord?.id];
+  const srsStage = srsInfo?.stage || 'new';
+
+  const intervalsPreview = useMemo(() => {
+    return previewNextIntervals(srsInfo);
+  }, [srsInfo]);
+
+  const clozeData = useMemo(() => getClozeData(currentWord), [currentWord]);
+
   if (!currentWord) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center text-slate-500">
@@ -217,16 +217,6 @@ export default function FlashcardDeck({
       </div>
     );
   }
-
-  const isStarred = starredSet.has(currentWord.id);
-  const srsInfo = srsRecords[currentWord.id];
-  const srsStage = srsInfo?.stage || 'new';
-
-  const intervalsPreview = useMemo(() => {
-    return previewNextIntervals(srsInfo);
-  }, [srsInfo]);
-
-  const clozeData = useMemo(() => getClozeData(currentWord), [currentWord]);
 
   const handleSpeak = (text, e) => {
     if (e) e.stopPropagation();

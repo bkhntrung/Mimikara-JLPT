@@ -1,20 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { 
-  CheckCircle2, 
-  XCircle, 
-  RotateCcw, 
-  Volume2, 
-  Sparkles, 
-  Trophy, 
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  CheckCircle2,
+  XCircle,
+  RotateCcw,
+  Volume2,
+  Trophy,
   ArrowRight,
   Flame,
-  HelpCircle,
-  BookOpen,
-  ArrowRightLeft,
-  Sparkle,
-  Target,
-  Zap,
-  Repeat,
   AlertCircle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -27,14 +19,9 @@ import { formatExampleMeaning } from '../utils/text';
 export default function QuizMode({
   allWords,
   currentUnit,
-  currentLevel = 'N1',
   furiganaMode,
   soundSpeed,
   onQuizSRSSync,
-  srsRecords = {},
-  starredSet = new Set(),
-  onSwitchToFlashcard,
-  onSelectUnit,
   direction = 'kanji_to_meaning',
   onChangeType,
   isActive = true
@@ -57,12 +44,6 @@ export default function QuizMode({
   // Danh sách các từ làm sai để luyện lại ở cuối phiên
   const [wrongWordsMap, setWrongWordsMap] = useState({});
 
-  // Giữ ref cho srsRecords và starredSet để không kích hoạt re-init quiz khi trả lời câu hỏi
-  const srsRecordsRef = useRef(srsRecords);
-  const starredSetRef = useRef(starredSet);
-  srsRecordsRef.current = srsRecords;
-  starredSetRef.current = starredSet;
-
   // Refs theo dõi trạng thái trước đó để bảo lưu từ đang làm khi chuyển dạng bài tập (chống nhảy câu)
   const currentWordIdRef = useRef(null);
   const prevDirectionRef = useRef(direction);
@@ -77,7 +58,7 @@ export default function QuizMode({
   }, [allWords, currentUnit]);
 
   // Khởi tạo bộ 100 câu hỏi chuẩn theo unitPool và direction
-  // TÁCH BIỆT KHỎI srsRecords để khi click đáp án đồng bộ SRS KHÔNG LÀM RESET BÀI THI
+  // Không phụ thuộc dữ liệu ôn, để việc trả lời không làm dựng lại bài
   useEffect(() => {
     const isDirectionOnlyChange = 
       prevDirectionRef.current !== direction &&
@@ -98,12 +79,7 @@ export default function QuizMode({
       return;
     }
 
-    const builtQuestions = buildQuizQuestions(unitPool, allWords, direction, {
-      srsRecords: srsRecordsRef.current,
-      starredSet: starredSetRef.current,
-      studyScope: 'all',
-      adaptiveRepeat: false
-    });
+    const builtQuestions = buildQuizQuestions(unitPool, allWords, direction);
 
     setQuizPool(builtQuestions);
 
@@ -235,12 +211,7 @@ export default function QuizMode({
   }, [isActive, isAnswered, currentQ, activeDirection]);
 
   const handleRestart = () => {
-    const fresh = buildQuizQuestions(unitPool, allWords, direction, {
-      srsRecords: srsRecordsRef.current,
-      starredSet: starredSetRef.current,
-      studyScope: 'all',
-      adaptiveRepeat: false
-    });
+    const fresh = buildQuizQuestions(unitPool, allWords, direction);
     setQuizPool(fresh);
     setCurrentIndex(0);
     setScore(0);
@@ -256,12 +227,7 @@ export default function QuizMode({
     const wrongList = Object.values(wrongWordsMap);
     if (wrongList.length === 0) return;
 
-    const retryPool = buildQuizQuestions(wrongList, allWords, direction, {
-      srsRecords: srsRecordsRef.current,
-      starredSet: starredSetRef.current,
-      studyScope: 'all',
-      adaptiveRepeat: false
-    });
+    const retryPool = buildQuizQuestions(wrongList, allWords, direction);
 
     setQuizPool(retryPool);
     setCurrentIndex(0);
