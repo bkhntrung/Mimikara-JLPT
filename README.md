@@ -8,7 +8,7 @@
   - 🟣 **JLPT N1:** 1,170 từ vựng
 - **Hơn 8,500 câu ví dụ thực tế** kèm phiên âm Furigana chuẩn mực, dịch nghĩa tiếng Việt và âm thanh giọng đọc bản ngữ.
 - **Hơn 3,600 cụm từ liên ngữ (Collocations 連), từ ghép (Compounds 合), từ đồng nghĩa (Synonyms 類) và trái nghĩa (Antonyms 対)**.
-- **Thuật toán Spaced Repetition (SRS)** kết hợp SuperMemo SM-2 và FSRS, tự động tính toán chu kỳ quên và độ bền ký ức.
+- **Lặp lại ngắt quãng (SRS)** theo mô hình trí nhớ FSRS-5, thiết kế riêng cho việc học từ vựng.
 
 ---
 
@@ -31,7 +31,7 @@ Máy tính của bạn cần cài đặt **Node.js** (phiên bản khuyến ngh�
 2. **Nhấp đúp chuột vào file `Chay_Mimikara.bat`**.
 3. Ứng dụng sẽ tự động:
    - Cài đặt các gói thư viện cần thiết (`npm install`) trong lần chạy đầu tiên.
-   - Biên dịch ứng dụng (`npm run build`).
+   - Biên dịch ứng dụng, và tự biên dịch lại mỗi khi mã nguồn được cập nhật.
    - Tự động mở trình duyệt web tại địa chỉ: **`http://localhost:4173/`**.
 4. Bắt đầu học ngay! Khi học xong, bạn chỉ cần đóng cửa sổ lệnh màu đen lại. Lần sau mở lại chỉ mất 1 giây!
 
@@ -69,13 +69,13 @@ npm run dev
 - **Furigana thông minh:** Hỗ trợ 3 chế độ: **Hiện luôn**, **Chỉ hiện khi rê chuột (Hover)** để thử thách trí nhớ, hoặc **Ẩn hoàn toàn**.
 - **Chống lệch dòng 100%:** Sử dụng CSS chuyên biệt cho thẻ `<ruby><rt>` đảm bảo không bao giờ bị nhảy dòng, xô lệch chữ kể cả trên màn hình nhỏ.
 
-### 2. 🧠 Thuật Toán Giãn Cách Lặp Lại SRS (Spaced Repetition System)
-- Đánh giá trí nhớ theo 4 cấp độ: `[1] Cần ôn lại (Again)`, `[2] Khó (Hard)`, `[3] Đã nhớ (Good)`, `[4] Rất vững (Easy)`.
-- Tự động đo lường:
-  - **Độ bền ký ức (Stability - S)**: Số ngày ước lượng thông tin còn tồn tại trong trí nhớ.
-  - **Độ khó của từ (Difficulty - D)**: Tự động điều chỉnh theo từng phản hồi của người học.
-  - **Khả năng hồi tưởng (Retrievability - R)**: % xác suất bạn còn nhớ từ vựng tại thời điểm hiện tại.
-  - **Nhận diện thẻ hay quên (Leech Detection)**: Cảnh báo những từ bị quên từ 4 lần trở lên.
+### 2. 🧠 Lặp Lại Ngắt Quãng Cho Từ Vựng (FSRS-5)
+- **Học hôm nay:** ôn các từ đến hạn trước, sau đó tới từ mới theo hạn mức mỗi ngày (chọn trong ⚙️ Cài đặt).
+- **Từ mới** phải nhớ lại 2 lần trong ngày đầu (10 phút, rồi 1 ngày); bấm Rất vững thì vào thẳng 4 ngày.
+- **Chu kỳ sau đó** do mô hình trí nhớ FSRS-5 tính cho từng từ, nhắm tới xác suất nhớ 90% vào ngày ôn.
+- **Kiểu thẻ Tự động:** từ còn non hỏi mặt chữ, từ đã chắc hỏi trong câu.
+- **Bài tập chỉ phát hiện từ đã quên:** trả lời sai thì từ đó được học lại, trả lời đúng không làm giãn lịch.
+- **Đã thuộc** nghĩa là chu kỳ ôn từ 21 ngày; thẻ quên từ 4 lần được đánh dấu Hay quên.
 
 ### 3. ✏️ Bài Tập (một mục, 5 dạng)
 - **Cách đọc** (JLPT Mondai 1), **Nghĩa** (Mondai 2/3), **Điền câu** (câu ví dụ, cụm từ 連語 và từ ghép 合), **Đồng/Trái nghĩa** (Mondai 4) và **Trộn**.
@@ -98,7 +98,7 @@ npm run dev
 | `Space` | Lật thẻ Flashcard (Xem nghĩa / Xem câu hỏi) - Không bị cuộn trang |
 | `←` / `→` | Chuyển sang từ vựng Trước / Kế tiếp |
 | `1` / `2` / `3` / `4` | Đánh giá SRS (Chưa nhớ / Khó / Đã nhớ / Rất vững) hoặc Chọn đáp án A, B, C, D |
-| `C` | Đổi qua lại giữa Thẻ Ngữ Cảnh (Cloze) và Thẻ Chữ Hán (Kanji) |
+| `C` | Đổi kiểu thẻ: Tự động, Ngữ Cảnh (Cloze), Chữ Hán (Kanji) |
 | `H` | Xem / Ẩn gợi ý (Hán Việt, chữ cái đầu hoặc nghĩa câu) |
 | `A` | Nghe phát âm tiếng Nhật |
 | `F` | Chuyển đổi chế độ Furigana (Hiện / Rê chuột / Ẩn) |

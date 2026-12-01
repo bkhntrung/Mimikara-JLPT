@@ -9,6 +9,14 @@ import {
 } from 'lucide-react';
 import { speakJapanese, stopSpeech } from '../utils/audio';
 import { formatRelatedRuby, formatExampleMeaning } from '../utils/text';
+import { isMastered } from '../utils/srs';
+
+const MAX_SEARCH_RESULTS = 200;
+
+// Bỏ dấu tiếng Việt và viết thường để gõ "tuoi tre" vẫn ra "Tuổi trẻ"; giữ nguyên dấu đục của Kana
+function normalizeSearch(text) {
+  return (text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/đ/g, 'd');
+}
 
 export default function DictionaryView({
   allWords,
@@ -30,35 +38,35 @@ export default function DictionaryView({
     };
   }, []);
 
-  // Filter words
+  const searchIndex = useMemo(() => new Map(allWords.map(w => [w.id, normalizeSearch([
+    w.word,
+    w.reading,
+    w.hanviet,
+    ...(w.meanings || []),
+    ...(w.examples || []).flatMap(e => [e.japanese, e.meaning])
+  ].join('\n'))])), [allWords]);
+
+  const query = normalizeSearch(searchTerm.trim());
+
+  // Đang tìm thì tìm trên cả cấp độ, không tìm thì hiện Unit đang chọn
   const filteredWords = useMemo(() => {
-    return allWords.filter(w => {
-      // Unit filter
-      if (currentUnit !== 0 && w.unit !== currentUnit) return false;
+    const matched = allWords.filter(w => {
+      if (query ? !searchIndex.get(w.id).includes(query) : (currentUnit !== 0 && w.unit !== currentUnit)) return false;
 
-      // Status filter
-      if (statusFilter === 'starred' && !starredSet.has(w.id)) return false;
-      const stage = srsRecords[w.id]?.stage || 'new';
-      if (statusFilter === 'new' && stage !== 'new') return false;
-      if (statusFilter === 'learning' && (stage !== 'again' && stage !== 'hard')) return false;
-      if (statusFilter === 'mastered' && (stage !== 'good' && stage !== 'easy')) return false;
-
-      // Search term filter
-      if (searchTerm.trim()) {
-        const q = searchTerm.trim().toLowerCase();
-        const matchKanji = w.word.toLowerCase().includes(q);
-        const matchReading = w.reading.toLowerCase().includes(q);
-        const matchHanviet = w.hanviet && w.hanviet.toLowerCase().includes(q);
-        const matchMeaning = w.meanings?.some(m => m.toLowerCase().includes(q));
-        const matchExample = w.examples?.some(e => e.japanese.includes(q) || e.meaning.toLowerCase().includes(q));
-        if (!matchKanji && !matchReading && !matchHanviet && !matchMeaning && !matchExample) {
-          return false;
-        }
-      }
-
+      const rec = srsRecords[w.id];
+      if (statusFilter === 'starred') return starredSet.has(w.id);
+      if (statusFilter === 'learning') return Boolean(rec) && rec.state !== 'new' && !isMastered(rec);
+      if (statusFilter === 'mastered') return isMastered(rec);
       return true;
     });
-  }, [allWords, currentUnit, statusFilter, searchTerm, starredSet, srsRecords]);
+    if (!query) return matched;
+
+    // Khớp ngay ở từ, cách đọc, Hán Việt hoặc nghĩa thì xếp trước từ chỉ khớp trong câu ví dụ
+    const isDirect = (w) => normalizeSearch([w.word, w.reading, w.hanviet, ...(w.meanings || [])].join('\n')).includes(query);
+    return [...matched.filter(isDirect), ...matched.filter(w => !isDirect(w))];
+  }, [allWords, searchIndex, query, currentUnit, statusFilter, starredSet, srsRecords]);
+
+  const visibleWords = query ? filteredWords.slice(0, MAX_SEARCH_RESULTS) : filteredWords;
 
   const toggleExpand = (id) => {
     setExpandedId(prev => (prev === id ? null : id));
@@ -118,6 +126,17 @@ export default function DictionaryView({
           </button>
 
           <button
+            onClick={() => setStatusFilter('learning')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+              statusFilter === 'learning'
+                ? 'bg-amber-600 text-white shadow-sm'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+            }`}
+          >
+            Đang học
+          </button>
+
+          <button
             onClick={() => setStatusFilter('mastered')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1 ${
               statusFilter === 'mastered'
@@ -135,9 +154,11 @@ export default function DictionaryView({
       {/* Result stats bar */}
       <div className="flex items-center justify-between px-2 text-xs text-slate-500">
         <span>Hiển thị <b>{filteredWords.length}</b> từ vựng</span>
-        {currentUnit !== 0 && (
-          <span>Đang lọc theo: <b>Unit {currentUnit}</b></span>
-        )}
+        <span>
+          {query
+            ? <>Tìm trong <b>cả cấp độ</b>{filteredWords.length > MAX_SEARCH_RESULTS && ` · hiện ${MAX_SEARCH_RESULTS} kết quả đầu`}</>
+            : currentUnit !== 0 && <>Đang xem: <b>Unit {currentUnit}</b></>}
+        </span>
       </div>
 
       {/* Word List Table/Cards */}
@@ -147,10 +168,9 @@ export default function DictionaryView({
             Không tìm thấy từ vựng nào khớp với bộ lọc.
           </div>
         ) : (
-          filteredWords.map((w) => {
+          visibleWords.map((w) => {
             const isExpanded = expandedId === w.id;
             const isStarred = starredSet.has(w.id);
-            const stage = srsRecords[w.id]?.stage || 'new';
 
             return (
               <div
@@ -163,8 +183,9 @@ export default function DictionaryView({
                   className="p-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/50 dark:hover:bg-slate-800/40"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono font-bold text-slate-400 w-10">
+                    <span className="text-xs font-mono font-bold text-slate-400 w-12">
                       #{w.id}
+                      {query && <span className="block font-sans font-normal whitespace-nowrap">Unit {w.unit}</span>}
                     </span>
 
                     <button

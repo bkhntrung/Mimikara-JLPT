@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 import { speakJapanese, stopSpeech } from '../utils/audio';
 import { 
-  previewNextIntervals, 
+  previewNextIntervals,
+  isMastered,
   formatIntervalLabel,
   formatCountdownMMSS
 } from '../utils/srs';
@@ -78,6 +79,10 @@ function getClozeData(word) {
   };
 }
 
+const CARD_MODES = ['auto', 'context', 'vocab'];
+// Từ độ bền này (ngày) trở lên, kiểu thẻ Tự động chuyển từ nhận diện mặt chữ sang nhớ từ trong câu
+const CONTEXT_STABILITY = 7;
+
 export default function FlashcardDeck({
   words,
   currentIndex,
@@ -101,13 +106,15 @@ export default function FlashcardDeck({
   activeDueEntry = null,
   pendingLearningList = [],
   dueReviewCount = 0,
+  newTodayCount = 0,
   onStartDueReview,
   onDeferDue,
   onReviewScheduledNow
 }) {
-  // Chế độ thẻ: 'context' (Thẻ Ngữ Cảnh / Cloze - Khuyên dùng) hoặc 'vocab' (Thẻ Chữ Hán / Kanji Focus)
+  // Kiểu thẻ: 'auto' (theo độ chắc của từ), 'context' (Thẻ Ngữ Cảnh) hoặc 'vocab' (Thẻ Chữ Hán)
   const [cardMode, setCardMode] = useState(() => {
-    return localStorage.getItem('mimikara_card_mode') || 'context';
+    const saved = localStorage.getItem('mimikara_card_mode_v2');
+    return CARD_MODES.includes(saved) ? saved : 'auto';
   });
 
   // Tự động phát âm thanh khi lật thẻ (Dual Coding Principle)
@@ -132,7 +139,7 @@ export default function FlashcardDeck({
 
   // Lưu lựa chọn cardMode & autoPlayAudio
   useEffect(() => {
-    localStorage.setItem('mimikara_card_mode', cardMode);
+    localStorage.setItem('mimikara_card_mode_v2', cardMode);
   }, [cardMode]);
 
   useEffect(() => {
@@ -189,7 +196,7 @@ export default function FlashcardDeck({
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
       if (e.key === 'c' || e.key === 'C') {
         e.preventDefault();
-        setCardMode(prev => prev === 'context' ? 'vocab' : 'context');
+        setCardMode(prev => CARD_MODES[(CARD_MODES.indexOf(prev) + 1) % CARD_MODES.length]);
       } else if (e.key === 'h' || e.key === 'H') {
         e.preventDefault();
         setShowHint(prev => !prev);
@@ -204,8 +211,15 @@ export default function FlashcardDeck({
   const srsStage = srsInfo?.stage || 'new';
 
   const intervalsPreview = useMemo(() => {
-    return previewNextIntervals(srsInfo);
-  }, [srsInfo]);
+    return previewNextIntervals(srsInfo, new Date(), { wordId: currentWord?.id });
+  }, [srsInfo, currentWord?.id]);
+
+  // Từ đã học thì mặt trước Thẻ Chữ Hán không lộ cách đọc và Hán Việt, trừ khi bấm gợi ý
+  const showFrontReading = srsStage === 'new' || showHint;
+
+  const activeCardMode = cardMode !== 'auto'
+    ? cardMode
+    : (srsInfo?.state === 'review' && srsInfo.stability >= CONTEXT_STABILITY ? 'context' : 'vocab');
 
   const clozeData = useMemo(() => getClozeData(currentWord), [currentWord]);
 
@@ -226,18 +240,16 @@ export default function FlashcardDeck({
   };
 
   const getSRSBadge = () => {
-    switch (srsStage) {
-      case 'again':
-        return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300">Cần ôn lại</span>;
-      case 'hard':
-        return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">Khó</span>;
-      case 'good':
-        return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">Đã nhớ</span>;
-      case 'easy':
-        return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">Rất vững</span>;
-      default:
-        return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Từ mới</span>;
+    if (srsStage === 'new') {
+      return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Từ mới</span>;
     }
+    if (isMastered(srsInfo)) {
+      return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">Đã thuộc</span>;
+    }
+    if (srsInfo.state === 'review') {
+      return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">Đang ôn</span>;
+    }
+    return <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">Đang học</span>;
   };
 
   const furiganaClass = furiganaMode === 'hide' 
@@ -256,17 +268,19 @@ export default function FlashcardDeck({
     (related.idioms?.length || 0) +
     (related.notes?.length || 0) > 0;
 
-  const dueReviewBanner = dueReviewCount > 0 && !activeDueWord && onStartDueReview && (
+  const dueReviewBanner = (dueReviewCount > 0 || newTodayCount > 0) && !activeDueWord && onStartDueReview && (
     <div
       data-testid="due-review-banner"
-      className="w-full mb-3 px-4 py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-rose-800 dark:text-rose-200 shadow-sm animate-fadeIn"
+      className="w-full mb-3 px-4 py-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 flex flex-wrap items-center justify-between gap-2 text-sm text-indigo-800 dark:text-indigo-200 shadow-sm animate-fadeIn"
     >
-      <span>🔔 Có <strong>{dueReviewCount} từ</strong> đã học đến hạn ôn lại trong cấp độ này</span>
+      <span>
+        Hôm nay: <strong>{dueReviewCount} từ ôn lại</strong> · <strong>{newTodayCount} từ mới</strong>
+      </span>
       <button
         onClick={onStartDueReview}
-        className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95"
+        className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-all active:scale-95"
       >
-        Ôn ngay
+        Học hôm nay
       </button>
     </div>
   );
@@ -375,6 +389,18 @@ export default function FlashcardDeck({
         {/* Center: Card Mode Switcher (Active Recall / Context vs Kanji Focus) */}
         <div className="flex items-center bg-slate-200/80 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-300/60 dark:border-slate-700/60 shadow-inner">
           <button
+            onClick={() => setCardMode('auto')}
+            title="Tự động: từ mới hỏi mặt chữ, từ đã chắc hỏi trong câu (Phím C)"
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+              cardMode === 'auto'
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+            }`}
+          >
+            <span>Tự động</span>
+          </button>
+
+          <button
             onClick={() => setCardMode('context')}
             title="Thẻ Ngữ Cảnh (Cloze Deletion) - Ép truy hồi chủ động từ tình huống thực tế (Phím C)"
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
@@ -476,13 +502,13 @@ export default function FlashcardDeck({
         >
           <div className="flex items-center gap-2 flex-wrap">
             <span className="px-2.5 py-0.5 rounded-lg bg-orange-200 dark:bg-orange-900 font-mono text-xs">
-              ⏰ ĐẾN HẠN ÔN LẠI ({activeDueEntry?.intervalLabel || formatIntervalLabel(srsInfo?.interval)})
+              {srsStage === 'new'
+                ? '🌱 TỪ MỚI HÔM NAY'
+                : `⏰ ĐẾN HẠN ÔN LẠI (${activeDueEntry?.intervalLabel || formatIntervalLabel(srsInfo?.interval)})`}
             </span>
-            {dueReviewCount > 1 && (
-              <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-900 text-xs">
-                +{dueReviewCount - 1} thẻ đến hạn khác
-              </span>
-            )}
+            <span className="px-2 py-0.5 rounded-full bg-orange-200 dark:bg-orange-900 text-xs">
+              Còn {dueReviewCount} ôn lại · {newTodayCount} từ mới
+            </span>
           </div>
           {onDeferDue && (
             <button
@@ -516,7 +542,7 @@ export default function FlashcardDeck({
                 <span className="text-xs font-bold tracking-wider uppercase text-slate-400 dark:text-slate-500">
                   Thẻ số #{currentWord.id}
                 </span>
-                {cardMode === 'context' ? (
+                {activeCardMode === 'context' ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60">
                     <BrainCircuit className="w-3 h-3" />
                     <span>TRUY HỒI NGỮ CẢNH (CLOZE)</span>
@@ -530,7 +556,7 @@ export default function FlashcardDeck({
               </div>
 
               <button
-                onClick={(e) => handleSpeak(cardMode === 'context' && clozeData?.example ? clozeData.example.japanese : currentWord.word, e)}
+                onClick={(e) => handleSpeak(activeCardMode === 'context' && clozeData?.example ? clozeData.example.japanese : currentWord.word, e)}
                 title="Nghe phát âm (A)"
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 border border-indigo-200/60 dark:border-indigo-800/60 text-xs font-semibold transition-all hover:scale-105 active:scale-95"
               >
@@ -540,7 +566,7 @@ export default function FlashcardDeck({
             </div>
 
             {/* Front Main Body: Context Cloze Mode vs Kanji Focus Mode */}
-            {cardMode === 'context' ? (
+            {activeCardMode === 'context' ? (
               /* --- CHẾ ĐỘ THẺ NGỮ CẢNH (CLOZE CONTEXT) --- */
               <div className="flex flex-col items-center justify-center my-auto text-center px-2 sm:px-6 max-w-2xl mx-auto space-y-6">
                 
@@ -594,12 +620,12 @@ export default function FlashcardDeck({
                 
                 {/* Large Kanji Display */}
                 <div 
-                  className={`font-japanese text-5xl sm:text-6xl md:text-7xl font-bold tracking-wide text-slate-800 dark:text-slate-100 transition-all ${furiganaClass}`}
+                  className={`font-japanese text-5xl sm:text-6xl md:text-7xl font-bold tracking-wide text-slate-800 dark:text-slate-100 transition-all ${showFrontReading ? furiganaClass : 'furigana-hide'}`}
                   dangerouslySetInnerHTML={{ __html: currentWord.wordHtml || currentWord.word }}
                 />
 
                 {/* Han Viet Badge */}
-                {currentWord.hanviet && (
+                {showFrontReading && currentWord.hanviet && (
                   <div className="mt-5 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 font-semibold text-sm tracking-widest border border-slate-200 dark:border-slate-700">
                     <span className="text-indigo-500 font-bold">HÁN VIỆT:</span>
                     <span>{currentWord.hanviet}</span>

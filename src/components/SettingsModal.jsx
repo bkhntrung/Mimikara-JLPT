@@ -23,6 +23,8 @@ export default function SettingsModal({
   starredSet = new Set(),
   soundSpeed,
   onChangeSoundSpeed,
+  newPerDay,
+  onChangeNewPerDay,
   darkMode,
   onToggleDarkMode,
   onOpenShortcuts,
@@ -208,6 +210,20 @@ export default function SettingsModal({
         </div>
 
         <div className="space-y-3 text-sm text-slate-700 dark:text-slate-300">
+          <label className="flex items-center justify-between gap-3">
+            <span>
+              Từ mới mỗi ngày
+              <span className="block text-xs text-slate-500">Số lượt ôn mỗi ngày về sau thường gấp 7–10 lần số này</span>
+            </span>
+            <select
+              value={newPerDay}
+              onChange={(e) => onChangeNewPerDay(Number(e.target.value))}
+              className="bg-slate-100 dark:bg-slate-800 rounded-lg px-2.5 py-1.5 border border-slate-200 dark:border-slate-700"
+            >
+              <option value={0}>0 (chỉ ôn)</option>
+              {[5, 10, 15, 20, 30, 50].map(n => <option key={n} value={n}>{n} từ</option>)}
+            </select>
+          </label>
           <label className="flex items-center justify-between gap-3">
             <span>Tốc độ đọc</span>
             <select

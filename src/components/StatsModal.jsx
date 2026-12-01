@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { X, BarChart2, Star, Flame, AlertTriangle, Calendar } from 'lucide-react';
-import { getSRSAnalytics } from '../utils/srs';
+import { getSRSAnalytics, isMastered } from '../utils/srs';
 
 export default function StatsModal({
   isOpen,
@@ -18,9 +18,9 @@ export default function StatsModal({
   const {
     total,
     newCount,
-    againCount,
-    hardCount,
+    learningCount,
     masteredTotal,
+    trueRetention,
     dueReviewCount,
     leechCount,
     forecast7Days
@@ -101,7 +101,16 @@ export default function StatsModal({
         </div>
 
         {/* Cần ôn, hay quên, gắn sao */}
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div
+            className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/40"
+            title="Tỉ lệ nhớ được khi ôn trong 30 ngày qua. Lịch ôn nhắm tới khoảng 90%: thấp hơn nhiều thì nên giảm từ mới mỗi ngày."
+          >
+            <div className="text-xs mb-0.5 text-sky-700 dark:text-sky-400">Tỉ lệ nhớ 30 ngày</div>
+            <div className="text-xl font-black text-sky-700 dark:text-sky-300">
+              {trueRetention === null ? '—' : `${trueRetention}%`}
+            </div>
+          </div>
           {/* Due Now */}
           <div className={`p-3 rounded-xl border ${
             dueReviewCount > 0 
@@ -204,8 +213,8 @@ export default function StatsModal({
           </div>
         </div>
 
-        {/* 4 Stage Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {/* Chưa học / Đang học / Đã thuộc */}
+        <div className="grid grid-cols-3 gap-2.5">
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
             <div className="text-xs text-slate-500 mb-1 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-slate-400" />
@@ -214,23 +223,15 @@ export default function StatsModal({
             <div className="text-lg font-bold text-slate-800 dark:text-slate-100">{newCount}</div>
           </div>
 
-          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/40">
-            <div className="text-xs text-rose-600 dark:text-rose-400 mb-1 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-rose-500" />
-              Chưa thuộc
-            </div>
-            <div className="text-lg font-bold text-rose-600 dark:text-rose-400">{againCount}</div>
-          </div>
-
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40">
             <div className="text-xs text-amber-600 dark:text-amber-400 mb-1 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              Khó nhớ
+              Đang học
             </div>
-            <div className="text-lg font-bold text-amber-600 dark:text-amber-400">{hardCount}</div>
+            <div className="text-lg font-bold text-amber-600 dark:text-amber-400">{learningCount}</div>
           </div>
 
-          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40">
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40" title="Chu kỳ ôn từ 21 ngày trở lên">
             <div className="text-xs text-emerald-600 dark:text-emerald-400 mb-1 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               Đã thuộc
@@ -247,7 +248,7 @@ export default function StatsModal({
           <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
             {unitSummaries.map((u) => {
               const uWords = allWords.filter(w => w.unit === u.unit);
-              const uMastered = uWords.filter(w => ['good', 'easy'].includes(srsRecords[w.id]?.stage)).length;
+              const uMastered = uWords.filter(w => isMastered(srsRecords[w.id])).length;
               const uPercent = uWords.length > 0 ? Math.round((uMastered / uWords.length) * 100) : 0;
 
               return (

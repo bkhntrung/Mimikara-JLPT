@@ -331,7 +331,7 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
     // 2. Kiểm tra Header hiển thị số từ thực tế tránh ảo giác mất dữ liệu
     const headerPath = path.resolve('src/components/Header.jsx');
     const headerContent = fs.readFileSync(headerPath, 'utf8');
-    assert.ok(headerContent.includes('learnedCount > 0 ? `${learnedCount} từ (${percentLearned}%)`'), 'Header phải hiển thị số từ đã thuộc thực tế');
+    assert.ok(headerContent.includes('{learnedCount} thuộc · {learningCount} đang học'), 'Header phải hiển thị số từ đã thuộc thực tế');
 
     // 3. Kiểm tra SettingsModal có tính năng Export & Import JSON Backup
     const statsPath = path.resolve('src/components/SettingsModal.jsx');
@@ -1047,7 +1047,7 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
 
     // Bước D: Người dùng ôn lại thẻ #1 và chọn [3] Nhớ tốt (3 ngày) -> Thẻ tốt nghiệp và quay về thẻ #2 đang học dở
     const recAfterGood = calculateNextReview(recAfterHard, 3, new Date(t6Min));
-    assert.equal(recAfterGood.interval, 3, 'Sau khi ôn lại thẻ 6 phút và chọn Nhớ tốt, chu kỳ phải tăng lên 3 ngày');
+    assert.equal(recAfterGood.interval, 1, 'Sau khi ôn lại thẻ 6 phút và chọn Nhớ tốt, chu kỳ phải tăng lên 1 ngày');
     if (recAfterGood.interval >= 1) {
       delete intradaySchedule[card1.id];
       activeDueWordId = null;

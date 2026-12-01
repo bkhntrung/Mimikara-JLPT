@@ -20,7 +20,10 @@ import {
   formatIntervalLabel,
   applyQuizResult,
   buildIntradaySchedule,
-  getDueReviewQueue
+  getDueReviewQueue,
+  getDueTime,
+  getNewWordsForToday,
+  isMastered
 } from './utils/srs';
 import { speakJapanese, stopSpeech } from './utils/audio';
 import { seededShuffle } from './utils/shuffle';
@@ -29,6 +32,7 @@ import { DATASETS, isLevel, loadLevelData } from './data/levels';
 
 const FURIGANA_MODES = ['show', 'hover', 'hide'];
 const SOUND_SPEEDS = [0.8, 1.0, 1.2];
+const DEFAULT_NEW_PER_DAY = 15;
 const getUnitKey = (level) => `mimikara_${level.toLowerCase()}_unit`;
 
 // Unit đang học gần nhất của một cấp độ (0 = tất cả Unit)
@@ -83,6 +87,14 @@ export default function App() {
     const saved = Number(localStorage.getItem('mimikara_sound_speed'));
     return SOUND_SPEEDS.includes(saved) ? saved : 1.0;
   });
+  // Số từ mới mỗi ngày
+  const [newPerDay, setNewPerDay] = useState(() => {
+    const saved = localStorage.getItem('mimikara_new_per_day');
+    const value = Number(saved);
+    return saved !== null && Number.isInteger(value) && value >= 0 ? value : DEFAULT_NEW_PER_DAY;
+  });
+  const newWordsOptionsRef = useRef(null);
+  newWordsOptionsRef.current = { newPerDay, startUnit: currentUnit || 1 };
   const [isShuffled, setIsShuffled] = useState(false);
   const [shuffleSeed, setShuffleSeed] = useState(0);
 
@@ -132,7 +144,7 @@ export default function App() {
     () => buildIntradaySchedule(allWords, srsRecords),
     [allWords, srsRecords]
   );
-  // Đang ôn lần lượt toàn bộ thẻ đến hạn (bấm "Ôn ngay" trên thanh thẻ đến hạn)
+  // Đang trong phiên "Học hôm nay": ôn hết thẻ đến hạn rồi tới từ mới của ngày
   const isDueSessionRef = useRef(false);
   // Các thẻ người dùng chọn "Để sau": không tự bật lên nữa cho tới khi được đánh giá lại hoặc mở lại ứng dụng
   const deferredDueIdsRef = useRef(new Set());
@@ -190,10 +202,13 @@ export default function App() {
     setStarredSet(loadStarredWords(lvl));
   }, [resetStudySession]);
 
-  // Thẻ đến hạn tiếp theo: trong phiên ôn thì lấy mọi thẻ đến hạn, ngoài phiên chỉ lấy thẻ hẹn 1/6/10 phút
+  // Thẻ tiếp theo: trong phiên "Học hôm nay" lấy mọi thẻ đến hạn rồi tới từ mới, ngoài phiên chỉ lấy thẻ hẹn 1/6/10 phút
   const findNextDueWordId = useCallback((records, nowTime, excludeId = null) => {
     if (isDueSessionRef.current) {
-      const next = getDueReviewQueue(allWordsRef.current, records, nowTime).find(w => w.id !== excludeId);
+      const next = [
+        ...getDueReviewQueue(allWordsRef.current, records, nowTime),
+        ...getNewWordsForToday(allWordsRef.current, records, newWordsOptionsRef.current, nowTime)
+      ].find(w => w.id !== excludeId);
       return next ? next.id : null;
     }
     const due = Object.values(buildIntradaySchedule(allWordsRef.current, records))
@@ -245,7 +260,8 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('mimikara_furigana_mode', furiganaMode);
     localStorage.setItem('mimikara_sound_speed', soundSpeed);
-  }, [furiganaMode, soundSpeed]);
+    localStorage.setItem('mimikara_new_per_day', newPerDay);
+  }, [furiganaMode, soundSpeed, newPerDay]);
 
   // Sync dark mode class
   useEffect(() => {
@@ -366,6 +382,11 @@ export default function App() {
     [allWords, srsRecords, nowMs]
   );
 
+  const newTodayCount = useMemo(
+    () => getNewWordsForToday(allWords, srsRecords, { newPerDay, startUnit: currentUnit || 1 }, nowMs).length,
+    [allWords, srsRecords, newPerDay, currentUnit, nowMs]
+  );
+
   // Bấm "Ôn ngay" trên thanh đếm ngược để ôn thẻ đang chờ mà không cần đợi hết giờ
   const handleReviewScheduledNow = useCallback((targetWordId) => {
     setActiveDue(targetWordId);
@@ -374,7 +395,7 @@ export default function App() {
     stopSpeech();
   }, [setActiveDue]);
 
-  // Ôn lần lượt mọi thẻ đến hạn của cấp độ, gồm cả thẻ Nhớ tốt / Rất vững đã hết chu kỳ ngày
+  // Bắt đầu "Học hôm nay": mọi thẻ đến hạn của cấp độ, sau đó là từ mới của ngày
   const handleStartDueReview = useCallback(() => {
     isDueSessionRef.current = true;
     const firstId = findNextDueWordId(srsRecordsRef.current, Date.now());
@@ -483,7 +504,7 @@ export default function App() {
     // cập nhật mốc baseRecord bằng bản ghi hiện tại để chu kỳ SRS tiến triển đúng bậc tiếp theo.
     const nowTime = Date.now();
     const isCurrentlyDue = isReviewingDueCard || (
-      prevRecord?.nextReview && new Date(prevRecord.nextReview).getTime() <= nowTime
+      prevRecord?.nextReview && getDueTime(prevRecord) <= nowTime
     );
     if (isCurrentlyDue) {
       sessionInitialRecordsRef.current[wordId] = prevRecord;
@@ -492,7 +513,7 @@ export default function App() {
     }
 
     // CHỐNG SPAM CHU KỲ: bấm nhiều lần trên cùng 1 từ thì luôn tính từ bản ghi gốc của phiên học
-    const updated = calculateNextReview(sessionInitialRecordsRef.current[wordId], rating, nowTime);
+    const updated = calculateNextReview(sessionInitialRecordsRef.current[wordId], rating, nowTime, { wordId });
     const nextRecords = { ...srsRecordsRef.current, [wordId]: updated };
     commitSrsRecords(nextRecords);
     deferredDueIdsRef.current.delete(wordId);
@@ -509,7 +530,7 @@ export default function App() {
     if (isReviewingDueCard) {
       const finishedDueSession = isDueSessionRef.current && nextDueId === null;
       setActiveDue(nextDueId);
-      if (finishedDueSession) showToast('✅ Đã ôn xong toàn bộ thẻ đến hạn!');
+      if (finishedDueSession) showToast('✅ Đã xong phần học hôm nay! Thẻ hẹn giờ sẽ tự hiện lại.');
 
       // Nếu thẻ đến hạn vừa ôn trùng với thẻ ở vị trí currentIndex hiện tại (ví dụ thẻ cuối cùng của phiên), tiến lên
       if (activeWordsRef.current[currentIndexRef.current]?.id === wordId) {
@@ -613,7 +634,7 @@ export default function App() {
   const handleQuizSRSSync = useCallback((wordId, isCorrect) => {
     if (tabSyncRef.current?.isLocked) return;
     const currentRecord = srsRecordsRef.current[wordId];
-    const updated = applyQuizResult(currentRecord, isCorrect);
+    const updated = applyQuizResult(currentRecord, isCorrect, new Date(), { wordId });
     if (updated === currentRecord) return;
     commitSrsRecords({ ...srsRecordsRef.current, [wordId]: updated });
   }, [commitSrsRecords]);
@@ -761,7 +782,10 @@ export default function App() {
 
   // Learned count
   const learnedCount = useMemo(() => {
-    return Object.values(srsRecords).filter(r => r.stage === 'good' || r.stage === 'easy').length;
+    return Object.values(srsRecords).filter(isMastered).length;
+  }, [srsRecords]);
+  const learningCount = useMemo(() => {
+    return Object.values(srsRecords).filter(r => r.state !== 'new' && !isMastered(r)).length;
   }, [srsRecords]);
 
   return (
@@ -781,6 +805,7 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenStats={() => setIsStatsOpen(true)}
         learnedCount={learnedCount}
+        learningCount={learningCount}
         totalWordsCount={allWords.length}
       />
 
@@ -810,6 +835,7 @@ export default function App() {
             activeDueEntry={activeDueEntry}
             pendingLearningList={pendingLearningList}
             dueReviewCount={dueReviewCount}
+            newTodayCount={newTodayCount}
             onStartDueReview={handleStartDueReview}
             onDeferDue={handleDeferDue}
             onReviewScheduledNow={handleReviewScheduledNow}
@@ -886,6 +912,8 @@ export default function App() {
         starredSet={starredSet}
         soundSpeed={soundSpeed}
         onChangeSoundSpeed={setSoundSpeed}
+        newPerDay={newPerDay}
+        onChangeNewPerDay={setNewPerDay}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode(prev => !prev)}
         onOpenShortcuts={() => {

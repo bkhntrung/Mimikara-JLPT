@@ -126,6 +126,117 @@ export function getSmartDistractors(targetWord, unitWords = [], allWords = [], c
   return selected;
 }
 
+const JAPANESE_ONLY = /^[\u3041-\u3096\u30A1-\u30FA\u30FC\u4E00-\u9FFF々]+$/;
+
+// Tách HTML thành từng <ruby> hoặc từng ký tự, kèm mặt chữ
+function tokenizeHtml(html) {
+  return (html.match(/<ruby>[\s\S]*?<\/ruby>|<[^>]+>|[\s\S]/g) || [])
+    .filter(t => !/^<(?!ruby>)/.test(t))
+    .map(t => ({
+      html: t,
+      text: t.startsWith('<ruby>') ? t.replace(/<r[tp]>[\s\S]*?<\/r[tp]>/g, '').replace(/<[^>]+>/g, '') : t
+    }));
+}
+
+/**
+ * Tách một mục đồng/trái nghĩa ("ガびっくりする、ガ驚く") thành các từ riêng, bỏ số thứ tự, trợ từ và ghi chú.
+ * Phần không còn là một từ thuần (có ký hiệu, dấu gạch) bị loại.
+ */
+export function splitRelatedItem(item) {
+  const parts = [[]];
+  let depth = 0;
+  for (const token of tokenizeHtml(item.rubyHtml || item.text || '')) {
+    if (/[（(＜<｛「]/.test(token.text)) depth++;
+    else if (/[）)＞>｝」]/.test(token.text)) depth = Math.max(0, depth - 1);
+    else if (depth === 0) {
+      if (/^[、，,]$/.test(token.text)) parts.push([]);
+      else if (!/^[\s　。．①-⑨]$/.test(token.text)) parts[parts.length - 1].push(token);
+    }
+  }
+
+  return parts.map(tokens => {
+    const text = tokens.map(t => t.text).join('');
+    // Trợ từ đứng đầu viết bằng katakana: "ヲ触る", "ガ／ヲ告げ口する"
+    const marker = text.match(/^(?:[ガヲニトデ](?:／[ガヲニトデ])+|ヲ|[ガニトデ](?=[\u3041-\u3096\u4E00-\u9FFF]))/)?.[0] || '';
+    const rest = tokens.slice(marker.length);
+    return { text: rest.map(t => t.text).join(''), html: rest.map(t => t.html).join('') };
+  }).filter(p => JAPANESE_ONLY.test(p.text));
+}
+
+// Nhóm hình thức cuối từ: để phương án nhiễu cùng dạng (động từ, tính từ, danh từ...) với đáp án
+function getEndingType(word) {
+  const last = word.slice(-1);
+  if (last === 'な' || last === 'い') return last;
+  if (/[うくぐすつぬぶむる]/.test(last)) return 'verb';
+  if (/[\u4E00-\u9FFF々]/.test(last)) return 'kanji';
+  if (/[\u30A1-\u30FA\u30FC]/.test(last)) return 'katakana';
+  return 'kana';
+}
+
+const getRelatedWords = (word) => [...(word.related?.synonyms || []), ...(word.related?.antonyms || [])]
+  .flatMap(splitRelatedItem);
+
+/**
+ * Câu hỏi đồng/trái nghĩa cho một mục liên quan; trả về null nếu không rút ra được đáp án một từ
+ */
+function buildRelationQuestion(target, item, isSynonym, allWords, idx, mode) {
+  const headWord = (target.word || '').replace(/[(（].*?[)）]/g, '').replace(/[～~]/g, '').trim();
+  // Đáp án chứa chính từ đang hỏi (用心 → 不用心) thì lộ ngay
+  const answer = splitRelatedItem(item).find(p => !headWord || !p.text.includes(headWord));
+  if (!answer) return null;
+
+  const excluded = new Set([target.word, ...getRelatedWords(target).map(p => p.text)]);
+  const ending = getEndingType(answer.text);
+  const ranked = allWords
+    .filter(w => w.id !== target.id && JAPANESE_ONLY.test(w.word) && !excluded.has(w.word))
+    .filter(w => !isSameAnswer({ word: answer.text, reading: target.reading, meanings: target.meanings }, w))
+    .map(w => ({
+      w,
+      score: (getEndingType(w.word) === ending ? 0 : 4) + Math.abs(w.word.length - answer.text.length) + Math.random()
+    }))
+    .sort((a, b) => a.score - b.score);
+
+  const distractors = [];
+  for (const { w } of ranked) {
+    if (distractors.length >= 3) break;
+    if (!distractors.some(d => isSameAnswer(d, w))) distractors.push(w);
+  }
+
+  const correctOption = {
+    id: `correct_${target.id}_${idx}`,
+    word: answer.text,
+    wordHtml: answer.html,
+    reading: '',
+    meanings: [item.meaning || 'Từ đồng/trái nghĩa chính xác'],
+    hanviet: '',
+    isCorrect: true
+  };
+  const distractorOptions = distractors.map(d => ({
+    id: `dist_${d.id}`,
+    word: d.word,
+    wordHtml: d.wordHtml || d.word,
+    reading: d.reading || '',
+    meanings: d.meanings || [],
+    hanviet: d.hanviet || '',
+    isCorrect: false
+  }));
+
+  return {
+    id: `syn_ant_${target.id}_${idx}`,
+    target,
+    mode,
+    relationType: isSynonym ? 'synonym' : 'antonym',
+    relationLabel: isSynonym ? 'Từ đồng nghĩa (類義語)' : 'Từ trái nghĩa (対義語)',
+    badge: isSynonym ? '類' : '対',
+    correctAnswer: answer.text,
+    // Phần giải thích hiện đầy đủ mục trong sách
+    correctRubyHtml: formatRelatedRuby(item.rubyHtml || item.text, target.word, target.wordHtml, target.reading),
+    correctOptionId: correctOption.id,
+    relationMeaning: item.meaning || '',
+    options: [correctOption, ...distractorOptions].sort(() => Math.random() - 0.5)
+  };
+}
+
 /**
  * Sinh danh sách câu hỏi Điền từ vào Câu ví dụ (Cloze Sentence)
  * Khai thác tối đa toàn bộ câu ví dụ (w.examples) cho mỗi từ vựng
@@ -371,12 +482,12 @@ export function buildQuizQuestions(unitWords, allWords, mode = 'kanji_to_meaning
       const syns = target.related?.synonyms || [];
       const ants = target.related?.antonyms || [];
       const relationItem = syns[0] || ants[0];
+      const relationQuestion = idx % 4 === 3 && relationItem
+        ? buildRelationQuestion(target, relationItem, Boolean(syns[0]), allWords, 'angle', 'all_angles')
+        : null;
 
       // Luân phiên các góc hỏi cho từng từ để đảm bảo mỗi từ xuất hiện đúng 1 lần với góc hỏi đa dạng
-      let angle = availableAngles[idx % availableAngles.length];
-      if (idx % 4 === 3 && relationItem && relationItem.text) {
-        angle = 'synonym_antonym';
-      }
+      let angle = relationQuestion ? 'synonym_antonym' : availableAngles[idx % availableAngles.length];
       // Từ không có Kanji thì mặt chữ đã là cách đọc, hỏi nghĩa để không lộ đáp án
       if (angle === 'kanji_to_reading' && !hasKanji(target.word)) angle = 'kanji_to_meaning';
 
@@ -398,45 +509,8 @@ export function buildQuizQuestions(unitWords, allWords, mode = 'kanji_to_meaning
           questionAngle: 'meaning_to_kanji',
           options: [target, ...dist].sort(() => Math.random() - 0.5)
         });
-      } else if (angle === 'synonym_antonym' && relationItem && relationItem.text) {
-        const isSyn = Boolean(syns[0]);
-        const otherWords = allWords.filter(w => w.id !== target.id && w.word !== relationItem.text);
-        const distractors = [...otherWords].sort(() => Math.random() - 0.5).slice(0, 3);
-
-        const correctOption = {
-          id: `correct_${target.id}_angle_rel`,
-          word: relationItem.text,
-          wordHtml: formatRelatedRuby(relationItem.rubyHtml || relationItem.text, target.word, target.wordHtml, target.reading),
-          reading: '',
-          meanings: [relationItem.meaning || 'Từ đồng/trái nghĩa chính xác'],
-          hanviet: '',
-          isCorrect: true
-        };
-
-        const distractorOptions = distractors.map(d => ({
-          id: `dist_${d.id}`,
-          word: d.word,
-          wordHtml: d.wordHtml || d.word,
-          reading: d.reading || '',
-          meanings: d.meanings || [],
-          hanviet: d.hanviet || '',
-          isCorrect: false
-        }));
-
-        questions.push({
-          id: `quiz_${target.id}_angle_syn_ant`,
-          target,
-          mode: 'all_angles',
-          questionAngle: 'synonym_antonym',
-          relationType: isSyn ? 'synonym' : 'antonym',
-          relationLabel: isSyn ? 'Từ đồng nghĩa (類義語)' : 'Từ trái nghĩa (対義語)',
-          badge: isSyn ? '類' : '対',
-          correctAnswer: relationItem.text,
-          correctRubyHtml: correctOption.wordHtml,
-          correctOptionId: correctOption.id,
-          relationMeaning: relationItem.meaning || '',
-          options: [correctOption, ...distractorOptions].sort(() => Math.random() - 0.5)
-        });
+      } else if (angle === 'synonym_antonym') {
+        questions.push({ ...relationQuestion, questionAngle: 'synonym_antonym' });
       } else {
         // Mặc định kanji_to_meaning
         const dist = getSmartDistractors(target, unitWords, allWords, 3);
@@ -458,91 +532,22 @@ export function buildQuizQuestions(unitWords, allWords, mode = 'kanji_to_meaning
   // CHẾ ĐỘ 4: ĐỒNG NGHĨA / TRÁI NGHĨA (SYNONYM / ANTONYM)
   // =========================================================================
   if (mode === 'synonym_antonym') {
-    let eligible = [];
     const pool = unitWords.length >= 4 ? unitWords : allWords;
-
-    for (const w of pool) {
-      const syns = w.related?.synonyms || [];
-      const ants = w.related?.antonyms || [];
-
-      syns.forEach(s => {
-        if (s.text && s.text.trim()) {
-          eligible.push({
-            target: w,
-            relationType: 'synonym', // 類義語
-            relationLabel: 'Từ đồng nghĩa (類義語)',
-            badge: '類',
-            correctAnswer: s.text,
-            correctRubyHtml: formatRelatedRuby(s.rubyHtml || s.text, w.word, w.wordHtml, w.reading),
-            relationMeaning: s.meaning || ''
-          });
-        }
-      });
-
-      ants.forEach(a => {
-        if (a.text && a.text.trim()) {
-          eligible.push({
-            target: w,
-            relationType: 'antonym', // 対義語
-            relationLabel: 'Từ trái nghĩa (対義語)',
-            badge: '対',
-            correctAnswer: a.text,
-            correctRubyHtml: formatRelatedRuby(a.rubyHtml || a.text, w.word, w.wordHtml, w.reading),
-            relationMeaning: a.meaning || ''
-          });
-        }
-      });
-    }
-
-    if (eligible.length === 0) {
-      if (strictPool) return [];
-      return buildQuizQuestions(allWords, allWords, 'synonym_antonym', options);
-    }
+    const questions = [];
 
     // Giữ nguyên thứ tự từ vựng của unitWords để không bị nhảy câu khi chuyển chế độ
-    const questions = eligible.map((qItem, idx) => {
-      const target = qItem.target;
-      const otherWords = allWords.filter(w => w.id !== target.id && w.word !== qItem.correctAnswer);
-      const distractors = [...otherWords].sort(() => Math.random() - 0.5).slice(0, 3);
+    for (const target of pool) {
+      for (const [items, isSynonym] of [[target.related?.synonyms, true], [target.related?.antonyms, false]]) {
+        for (const item of items || []) {
+          const question = buildRelationQuestion(target, item, isSynonym, allWords, questions.length, mode);
+          if (question) questions.push(question);
+        }
+      }
+    }
 
-      const correctOption = {
-        id: `correct_${target.id}_${idx}`,
-        word: qItem.correctAnswer,
-        wordHtml: qItem.correctRubyHtml,
-        reading: '',
-        meanings: [qItem.relationMeaning || 'Từ đồng/trái nghĩa chính xác'],
-        hanviet: '',
-        isCorrect: true
-      };
-
-      const distractorOptions = distractors.map(d => ({
-        id: `dist_${d.id}`,
-        word: d.word,
-        wordHtml: d.wordHtml || d.word,
-        reading: d.reading || '',
-        meanings: d.meanings || [],
-        hanviet: d.hanviet || '',
-        isCorrect: false
-      }));
-
-      const optionsList = [correctOption, ...distractorOptions].sort(() => Math.random() - 0.5);
-
-      return {
-        id: `syn_ant_${target.id}_${idx}`,
-        target,
-        mode,
-        relationType: qItem.relationType,
-        relationLabel: qItem.relationLabel,
-        badge: qItem.badge,
-        correctAnswer: qItem.correctAnswer,
-        correctRubyHtml: qItem.correctRubyHtml,
-        correctOptionId: correctOption.id,
-        relationMeaning: qItem.relationMeaning,
-        options: optionsList
-      };
-    });
-
-    // Giữ nguyên thứ tự tuần tự của unitWords để câu hỏi đồng bộ hoàn toàn với các góc hỏi khác
+    if (questions.length === 0 && !strictPool && pool !== allWords) {
+      return buildQuizQuestions(allWords, allWords, 'synonym_antonym', options);
+    }
     return questions;
   }
 

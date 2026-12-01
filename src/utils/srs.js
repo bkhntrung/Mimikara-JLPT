@@ -1,6 +1,49 @@
-// Spaced Repetition System (SRS) using Hybrid FSRS-SM2 Algorithm
-// Three-Component Model of Memory: Difficulty (D), Stability (S), Retrievability (R)
-// Fully optimized for Mimikara JLPT (N3, N2, N1) vocabulary learning.
+// Lập lịch ôn tập cho từ vựng: mô hình trí nhớ FSRS-5 (fsrs.js) + các bước học trong ngày.
+// Bản ghi cũ của thuật toán FSRS-SM2 vẫn dùng được (stability và difficulty cùng ý nghĩa).
+import {
+  initialStability,
+  initialDifficulty,
+  nextDifficulty,
+  retrievability,
+  stabilityAfterRecall,
+  stabilityAfterForget,
+  stabilityAfterSameDay,
+  intervalFromStability
+} from './fsrs.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE = 1 / 1440; // đơn vị: ngày
+const MAX_INTERVAL = 365;
+// Ngày học bắt đầu lúc 4 giờ sáng: học khuya vẫn tính là hôm trước
+const DAY_START_HOUR = 4;
+// Chu kỳ từ 21 ngày trở lên được coi là đã thuộc
+export const MASTERED_INTERVAL = 21;
+
+// Thời điểm bắt đầu ngày học chứa mốc thời gian đã cho
+function startOfStudyDay(time) {
+  const d = new Date(new Date(time).getTime() - DAY_START_HOUR * 60 * 60 * 1000);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), DAY_START_HOUR).getTime();
+}
+
+function studyDaysBetween(from, to) {
+  return Math.max(0, Math.round((startOfStudyDay(to) - startOfStudyDay(from)) / DAY_MS));
+}
+
+/**
+ * Thẻ hẹn theo phút đến hạn đúng giờ; thẻ hẹn theo ngày đến hạn từ đầu ngày học,
+ * để học sớm hơn giờ hôm trước vẫn có bài.
+ */
+export function getDueTime(record) {
+  if (!record?.nextReview) return 0;
+  const time = new Date(record.nextReview).getTime();
+  if (Number.isNaN(time)) return 0;
+  const isShortStep = record.state === 'learning' || record.state === 'relearning';
+  return isShortStep ? time : startOfStudyDay(time);
+}
+
+export function isMastered(record) {
+  return record?.state === 'review' && record.interval >= MASTERED_INTERVAL;
+}
 
 /**
  * Storage key generators isolated per JLPT level
@@ -359,182 +402,130 @@ export function getRetrievability(record, now = new Date()) {
   return Math.max(0, Math.min(1, R));
 }
 
+// Xê dịch chu kỳ dài vài % theo từng từ: các từ học cùng buổi (thường gần nghĩa) không dồn về cùng một ngày
+function applyFuzz(interval, wordId, repetitions) {
+  if (wordId === undefined || interval < 3) return interval;
+  let h = Math.imul((Number(wordId) || 0) ^ Math.imul(repetitions + 1, 0x9e3779b1), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  const unit = ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  return Math.round(interval * (0.92 + unit * 0.16));
+}
+
+const toInterval = (stability) =>
+  Math.min(MAX_INTERVAL, Math.max(1, Math.round(intervalFromStability(stability))));
+
 /**
- * Calculate next review schedule using Hybrid FSRS-SM2 algorithm
- * 
- * Rating options:
- * 1: 'again' (Chưa nhớ / Quên)
- * 2: 'hard' (Hơi khó / Nhớ vất vả)
- * 3: 'good' (Nhớ tốt / Đúng hẹn)
- * 4: 'easy' (Rất vững / Dễ dàng)
- * 
+ * Tính lịch ôn tiếp theo
+ *
+ * Đánh giá: 1 Chưa nhớ, 2 Hơi khó, 3 Nhớ tốt, 4 Rất vững
+ *
+ * - Từ mới / đang học: Chưa nhớ 1 phút, Hơi khó 6 phút, Nhớ tốt 10 phút rồi 1 ngày, Rất vững 4 ngày
+ * - Đang ôn: chu kỳ theo FSRS; ôn lại trong cùng ngày không kéo dài thêm
+ * - Quên: học lại sau 10 phút rồi về chu kỳ theo độ bền còn lại
+ *
  * @param {Object} currentRecord - Existing SRS record or undefined/null
  * @param {number} rating - Grade from 1 to 4
  * @param {Date|string|number} [now=new Date()] - Reference review time
+ * @param {{ wordId?: number }} [options]
  * @returns {Object} Updated SRSRecord
  */
-export function calculateNextReview(currentRecord, rating, now = new Date()) {
+export function calculateNextReview(currentRecord, rating, now = new Date(), { wordId } = {}) {
   const nowDate = now instanceof Date ? now : new Date(now);
   const prev = currentRecord || {};
+  const id = wordId ?? prev.wordId;
 
-  let state = prev.state || 'new';
-  let stage = prev.stage || 'new';
-  let repetitions = typeof prev.repetitions === 'number' ? prev.repetitions : 0;
-  let lapses = typeof prev.lapses === 'number' ? prev.lapses : 0;
-  let easeFactor = typeof prev.easeFactor === 'number' ? prev.easeFactor : 2.5;
-  let difficulty = typeof prev.difficulty === 'number' ? prev.difficulty : 5.0;
-  let stability = typeof prev.stability === 'number' ? prev.stability : 0;
-  let interval = typeof prev.interval === 'number' ? prev.interval : 0;
-  let priorInterval = prev.priorInterval !== undefined ? prev.priorInterval : null;
-  let step = typeof prev.step === 'number' ? prev.step : 0;
-  let history = Array.isArray(prev.history) ? [...prev.history] : [];
+  const isNew = !prev.lastReviewed || !prev.state || prev.state === 'new';
+  const prevState = isNew ? 'new' : prev.state;
+  const prevInterval = typeof prev.interval === 'number' ? prev.interval : 0;
+  let repetitions = prev.repetitions || 0;
+  let lapses = prev.lapses || 0;
 
-  // Elapsed days since last review
-  let t = 0;
-  if (prev.lastReviewed) {
-    const diffMs = nowDate.getTime() - new Date(prev.lastReviewed).getTime();
-    t = Math.max(0, diffMs / (24 * 60 * 60 * 1000));
-  }
+  const days = isNew ? 0 : studyDaysBetween(prev.lastReviewed, nowDate);
+  const isSameDayReview = prevState === 'review' && days === 0 && rating >= 2;
 
-  // 1. Update Intrinsic Difficulty D in [1.0, 10.0] with mean reversion to 5.0
-  let deltaD = 0;
-  if (rating === 1) deltaD = 1.2;
-  else if (rating === 2) deltaD = 0.5;
-  else if (rating === 3) deltaD = 0.0;
-  else if (rating === 4) deltaD = -0.8;
+  // 1. Trạng thái trí nhớ
+  const oldS = prev.stability > 0 ? prev.stability : (prevInterval > 0 ? prevInterval : initialStability(3));
+  const oldD = prev.difficulty > 0 ? prev.difficulty : initialDifficulty(3);
+  const r = retrievability(days, oldS);
 
-  const dNext = (difficulty + deltaD) * 0.9 + 5.0 * 0.1;
-  difficulty = Math.max(1.0, Math.min(10.0, Number(dNext.toFixed(2))));
+  const stabilityFor = (grade) => {
+    if (isNew) return initialStability(grade);
+    if (days === 0 && prevState !== 'review') return stabilityAfterSameDay(oldS, grade);
+    if (grade === 1) return stabilityAfterForget(oldD, oldS, r);
+    return stabilityAfterRecall(oldD, oldS, r, grade);
+  };
 
-  // 2. Update Ease Factor EF in [1.3, 3.0]
-  if (rating === 1) easeFactor -= 0.2;
-  else if (rating === 2) easeFactor -= 0.15;
-  else if (rating === 3) easeFactor += 0.0;
-  else if (rating === 4) easeFactor += 0.15;
-  easeFactor = Math.max(1.3, Math.min(3.0, Number(easeFactor.toFixed(2))));
+  let stability = isSameDayReview ? oldS : stabilityFor(rating);
+  let difficulty = isNew ? initialDifficulty(rating) : (isSameDayReview ? oldD : nextDifficulty(oldD, rating));
 
-  // Check if card has already been learned or is currently in review/relearning
-  const isLearnedCard = repetitions > 0 || state === 'review' || state === 'relearning';
+  // 2. Bước học và chu kỳ
+  let state;
+  let interval;
+  let nextReview = null;
 
-  // Overdue bonus: if user reviews late (t > interval) and still recalls successfully (rating >= 3)
-  const I_eff = (t > interval && interval > 0)
-    ? Math.max(interval, (interval + t) / 2)
-    : interval;
-
-  // Ôn trước hạn: chu kỳ chỉ được tăng theo tỉ lệ thời gian đã thực sự trôi qua, để việc ôn đi ôn lại
-  // trong cùng một ngày không đẩy thẻ ra xa hàng tháng.
-  const prevInterval = interval;
-  const isEarlyReview = state === 'review' && Boolean(prev.lastReviewed) && prevInterval > 0 && t < prevInterval;
-  const limitEarlyGrowth = (nextInterval) => isEarlyReview
-    ? Math.round(prevInterval + Math.max(0, nextInterval - prevInterval) * (t / prevInterval))
-    : nextInterval;
-
-  // 3. State transitions & interval calculations
-  if (rating === 1) { // Again (Quên / Chưa nhớ)
-    if (isLearnedCard) {
-      lapses += 1;
-      const savedPrior = (state === 'relearning' && priorInterval && priorInterval > 1)
-        ? priorInterval
-        : Math.max(1, Math.round((interval || 1) * 0.4));
-      priorInterval = savedPrior;
+  if (rating === 1) {
+    if (prevState === 'review') lapses += 1;
+    const isRelearning = prevState === 'review' || prevState === 'relearning';
+    state = isRelearning ? 'relearning' : 'learning';
+    interval = (isRelearning ? 10 : 1) * MINUTE;
+    repetitions = 0;
+  } else if (prevState === 'relearning') {
+    if (rating === 2) {
       state = 'relearning';
-      interval = 10 / 1440; // 10 minutes (in days)
-      stability = Math.max(0.5, Number((stability * 0.3).toFixed(2)));
-      repetitions = 0;
-      stage = 'again';
-      step = 0;
-    } else {
-      state = 'learning';
-      interval = 1 / 1440; // 1 minute (in days)
-      stability = 0.25;
-      repetitions = 0;
-      stage = 'again';
-      step = 0;
-    }
-  } else if (rating === 2) { // Hard (Hơi khó)
-    if (!isLearnedCard && (repetitions === 0 && state !== 'review' && state !== 'relearning')) {
-      state = 'learning';
-      interval = 6 / 1440; // 6 minutes (in days)
-      stability = 0.6;
-      repetitions = 1;
-      stage = 'hard';
-      step = 1;
+      interval = 10 * MINUTE;
     } else {
       state = 'review';
-      interval = limitEarlyGrowth(Math.min(365, Math.max(1, Math.round(interval * 1.2))));
-      stability = interval;
+      interval = toInterval(stability) + (rating === 4 ? 1 : 0);
       repetitions += 1;
-      stage = 'hard';
-      step = 0;
     }
-  } else if (rating === 3) { // Good (Nhớ tốt)
-    if (state === 'relearning' && priorInterval && priorInterval > 1) {
-      interval = priorInterval;
-      priorInterval = null;
-    } else if (repetitions === 0) {
-      interval = 1;
-    } else if (repetitions === 1 && interval < 3) {
-      interval = limitEarlyGrowth(3);
-    } else {
-      const factor = easeFactor * (1 + (10 - difficulty) * 0.03);
-      interval = limitEarlyGrowth(Math.min(365, Math.max(interval + 1, Math.round(I_eff * factor))));
-    }
+  } else if (prevState === 'review') {
     state = 'review';
-    repetitions += 1;
-    stability = interval;
-    stage = 'good';
-    step = 0;
-  } else if (rating === 4) { // Easy (Rất vững)
-    if (state === 'relearning' && priorInterval && priorInterval > 1) {
-      // Học lại mà thấy Rất vững thì không được ngắn hơn mức Nhớ tốt
-      interval = Math.min(365, Math.max(4, Math.round(priorInterval * 1.3)));
-    } else if (repetitions === 0) {
-      interval = 4;
-    } else if (repetitions === 1 && interval < 7) {
-      interval = limitEarlyGrowth(7);
+    if (isSameDayReview) {
+      interval = prevInterval;
+      nextReview = prev.nextReview;
     } else {
-      const factor = easeFactor * 1.35 * (1 + (10 - difficulty) * 0.04);
-      interval = limitEarlyGrowth(Math.min(365, Math.max(interval + 2, Math.round(I_eff * factor))));
+      const isOnTime = days >= prevInterval;
+      const hard = toInterval(stabilityFor(2));
+      const good = Math.max(toInterval(stabilityFor(3)), hard);
+      const easy = Math.max(toInterval(stabilityFor(4)), good);
+      interval = applyFuzz({ 2: hard, 3: good, 4: easy }[rating], id, repetitions);
+      // Nhớ được đúng hạn thì chu kỳ phải dài ra
+      if (isOnTime && rating >= 3) interval = Math.max(interval, prevInterval + (rating === 4 ? 2 : 1));
+      interval = Math.min(MAX_INTERVAL, Math.max(1, interval));
+      repetitions += 1;
     }
+  } else if (rating === 4) {
     state = 'review';
+    interval = 4;
     repetitions += 1;
-    stability = interval;
-    stage = 'easy';
-    step = 0;
-    priorInterval = null;
+  } else if (rating === 3 && repetitions >= 1) {
+    state = 'review';
+    interval = 1;
+    repetitions += 1;
+  } else {
+    state = 'learning';
+    interval = (rating === 2 ? 6 : 10) * MINUTE;
+    repetitions = 1;
   }
 
-  // Leech detection: marked if lapsed 4 or more times
-  const isLeech = lapses >= 4;
-
-  const nextDate = new Date(nowDate.getTime() + interval * 24 * 60 * 60 * 1000);
-
-  // Keep up to 20 recent review history logs
-  const newHistoryItem = {
-    timestamp: nowDate.toISOString(),
-    rating,
-    interval
-  };
-  history.push(newHistoryItem);
-  if (history.length > 20) {
-    history = history.slice(-20);
-  }
+  const history = [
+    ...(Array.isArray(prev.history) ? prev.history : []),
+    { timestamp: nowDate.toISOString(), rating, interval, state: prevState }
+  ].slice(-20);
 
   return {
-    wordId: prev.wordId,
+    wordId: id,
     state,
-    stage,
-    step,
+    stage: ['again', 'hard', 'good', 'easy'][rating - 1],
     repetitions,
     lapses,
-    isLeech,
+    isLeech: lapses >= 4,
     interval,
-    priorInterval,
-    easeFactor,
-    stability,
-    difficulty,
+    stability: Number(stability.toFixed(4)),
+    difficulty: Number(difficulty.toFixed(4)),
+    firstReviewed: prev.firstReviewed || prev.history?.[0]?.timestamp || nowDate.toISOString(),
     lastReviewed: nowDate.toISOString(),
-    nextReview: nextDate.toISOString(),
+    nextReview: nextReview || new Date(nowDate.getTime() + interval * DAY_MS).toISOString(),
     history
   };
 }
@@ -597,13 +588,11 @@ export function formatIntervalLabel(intervalDays) {
  * @param {Date|string|number} [now=new Date()] - Reference timestamp
  * @returns {{ 1: string, 2: string, 3: string, 4: string }}
  */
-export function previewNextIntervals(currentRecord, now = new Date()) {
-  return {
-    1: formatIntervalLabel(calculateNextReview(currentRecord, 1, now).interval),
-    2: formatIntervalLabel(calculateNextReview(currentRecord, 2, now).interval),
-    3: formatIntervalLabel(calculateNextReview(currentRecord, 3, now).interval),
-    4: formatIntervalLabel(calculateNextReview(currentRecord, 4, now).interval)
-  };
+export function previewNextIntervals(currentRecord, now = new Date(), options = {}) {
+  return Object.fromEntries([1, 2, 3, 4].map(rating => [
+    rating,
+    formatIntervalLabel(calculateNextReview(currentRecord, rating, now, options).interval)
+  ]));
 }
 
 /**
@@ -619,8 +608,7 @@ export function getDueWords(words, srsRecords = {}, now = new Date()) {
   return words.filter((w) => {
     const rec = srsRecords[w.id];
     if (!rec || rec.state === 'new') return true;
-    if (!rec.nextReview) return true;
-    return new Date(rec.nextReview) <= nowDate;
+    return getDueTime(rec) <= nowDate.getTime();
   });
 }
 
@@ -652,7 +640,7 @@ export function getSmartStudyQueue(words, srsRecords = {}, options = {}, now = n
       newCards.push(word);
     } else {
       const nextReviewDate = rec.nextReview ? new Date(rec.nextReview) : new Date(0);
-      const isDue = nextReviewDate <= nowDate;
+      const isDue = getDueTime(rec) <= nowDate.getTime();
 
       if (isDue) {
         if (rec.state === 'learning' || rec.state === 'relearning') {
@@ -705,10 +693,8 @@ export function getSRSAnalytics(allWords = [], srsRecords = {}, now = new Date()
   const total = allWords.length;
 
   let newCount = 0;
-  let againCount = 0;
-  let hardCount = 0;
-  let goodCount = 0;
-  let easyCount = 0;
+  let learningCount = 0;
+  let masteredTotal = 0;
   let dueReviewCount = 0;
   let leechCount = 0;
 
@@ -720,14 +706,10 @@ export function getSRSAnalytics(allWords = [], srsRecords = {}, now = new Date()
 
     if (!rec || stage === 'new') {
       newCount++;
-    } else if (stage === 'again') {
-      againCount++;
-    } else if (stage === 'hard') {
-      hardCount++;
-    } else if (stage === 'good') {
-      goodCount++;
-    } else if (stage === 'easy') {
-      easyCount++;
+    } else if (isMastered(rec)) {
+      masteredTotal++;
+    } else {
+      learningCount++;
     }
 
     if (rec && (rec.isLeech === true || (typeof rec.lapses === 'number' && rec.lapses >= 4))) {
@@ -736,14 +718,23 @@ export function getSRSAnalytics(allWords = [], srsRecords = {}, now = new Date()
 
     if (rec && rec.state !== 'new' && rec.lastReviewed) {
       learnedRecords.push(rec);
-      const nextReviewDate = rec.nextReview ? new Date(rec.nextReview) : null;
-      if (nextReviewDate && nextReviewDate <= nowDate) {
+      if (rec.nextReview && getDueTime(rec) <= nowDate.getTime()) {
         dueReviewCount++;
       }
     }
   }
 
-  const masteredTotal = goodCount + easyCount;
+  // Tỉ lệ nhớ thật trong 30 ngày: chỉ tính các lần ôn thẻ đã ở giai đoạn ôn theo ngày
+  let recentReviews = 0;
+  let recentPassed = 0;
+  for (const rec of learnedRecords) {
+    for (const item of rec.history || []) {
+      if (item.state !== 'review' || nowDate.getTime() - new Date(item.timestamp).getTime() > 30 * DAY_MS) continue;
+      recentReviews++;
+      if (item.rating > 1) recentPassed++;
+    }
+  }
+  const trueRetention = recentReviews > 0 ? Math.round((recentPassed / recentReviews) * 100) : null;
 
   let avgRetention = 0;
   let avgStability = 0;
@@ -799,11 +790,9 @@ export function getSRSAnalytics(allWords = [], srsRecords = {}, now = new Date()
   return {
     total,
     newCount,
-    againCount,
-    hardCount,
-    goodCount,
-    easyCount,
+    learningCount,
     masteredTotal,
+    trueRetention,
     dueReviewCount,
     leechCount,
     avgRetention,
@@ -815,13 +804,14 @@ export function getSRSAnalytics(allWords = [], srsRecords = {}, now = new Date()
 
 /**
  * Cập nhật SRS từ kết quả bài tập (Trắc nghiệm / Điền câu).
- * Thẻ chưa đến hạn mà trả lời đúng thì giữ nguyên lịch; thẻ đang chờ ôn lại sau khi quên
- * mà sai tiếp thì không bị tính thêm một lần quên.
+ * Chọn đáp án là nhận diện, dễ hơn tự nhớ lại và có thể đoán trúng, nên trả lời đúng không làm giãn lịch
+ * và không đưa từ mới vào lịch. Trả lời sai một từ đã học thì từ đó phải học lại.
  */
-export function applyQuizResult(record, isCorrect, now = new Date()) {
-  const notDueYet = record?.nextReview && getTimestamp(record.nextReview) > new Date(now).getTime();
-  if (notDueYet && (isCorrect || record.stage === 'again')) return record;
-  return calculateNextReview(record, isCorrect ? 3 : 1, now);
+export function applyQuizResult(record, isCorrect, now = new Date(), options = {}) {
+  if (isCorrect || !record || record.state === 'new') return record;
+  // Đang chờ học lại thì không tính thêm một lần quên
+  if (record.stage === 'again' && getDueTime(record) > new Date(now).getTime()) return record;
+  return calculateNextReview(record, 1, now, options);
 }
 
 /**
@@ -833,6 +823,27 @@ export function getDueReviewQueue(words, srsRecords = {}, now = new Date()) {
     return rec && rec.state !== 'new';
   });
   return getSmartStudyQueue(getDueWords(studied, srsRecords, now), srsRecords, {}, now);
+}
+
+/**
+ * Từ mới được học hôm nay: theo thứ tự sách từ Unit đang chọn, trong hạn mức mỗi ngày.
+ * Từ đã bắt đầu học trong ngày (ở bất kỳ đâu) đều tính vào hạn mức.
+ */
+export function getNewWordsForToday(words, srsRecords = {}, { newPerDay, startUnit = 1 }, now = new Date()) {
+  const today = startOfStudyDay(now);
+  let introduced = 0;
+  for (const rec of Object.values(srsRecords)) {
+    const first = rec?.firstReviewed || rec?.history?.[0]?.timestamp;
+    if (first && startOfStudyDay(first) === today) introduced++;
+  }
+  const remaining = Math.max(0, newPerDay - introduced);
+  if (remaining === 0) return [];
+
+  const fresh = words.filter(w => !srsRecords[w.id] || srsRecords[w.id].state === 'new');
+  return [
+    ...fresh.filter(w => w.unit >= startUnit),
+    ...fresh.filter(w => w.unit < startUnit)
+  ].slice(0, remaining);
 }
 
 /**

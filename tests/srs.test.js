@@ -102,234 +102,124 @@ describe('Hybrid FSRS-SM2 Spaced Repetition Engine Test Suite', () => {
     assert.equal(getRetrievability({ state: 'review', lastReviewed: new Date().toISOString(), stability: 0, interval: 0 }), 0);
   });
 
-  test('Test 5: New card initial grading - Rating 1 (Again)', () => {
-    const now = new Date('2026-11-10T10:00:00Z');
-    const res = calculateNextReview(null, 1, now);
+  const START = new Date(2026, 10, 10, 10, 0);
+  const rate = (rec, rating, now = new Date(rec.nextReview)) => calculateNextReview(rec, rating, now);
+  const minutes = (rec) => Math.round(rec.interval * 1440);
 
-    assert.equal(res.state, 'learning');
-    assert.equal(res.stage, 'again');
-    assert.equal(res.repetitions, 0);
-    assert.equal(res.lapses, 0);
-    assert.ok(Math.abs(res.interval - (1 / 1440)) < 1e-6, 'Interval must be 1 minute in days');
-    assert.equal(res.stability, 0.25);
-    assert.equal(res.isLeech, false);
-    assert.equal(res.history.length, 1);
-    assert.equal(res.history[0].rating, 1);
+  test('Test 5: Từ mới - Chưa nhớ 1 phút, Hơi khó 6 phút, Nhớ tốt 10 phút', () => {
+    for (const [rating, expected] of [[1, 1], [2, 6], [3, 10]]) {
+      const rec = calculateNextReview(null, rating, START);
+      assert.equal(rec.state, 'learning');
+      assert.equal(minutes(rec), expected);
+      assert.equal(rec.lapses, 0);
+      assert.equal(rec.history.length, 1);
+      assert.equal(rec.firstReviewed, START.toISOString());
+    }
   });
 
-  test('Test 6: New card initial grading - Rating 2 (Hard)', () => {
-    const now = new Date('2026-11-10T10:00:00Z');
-    const res = calculateNextReview(null, 2, now);
-
-    assert.equal(res.state, 'learning');
-    assert.equal(res.stage, 'hard');
-    assert.equal(res.repetitions, 1);
-    assert.ok(Math.abs(res.interval - (6 / 1440)) < 1e-6, 'Interval must be 6 minutes in days');
-    assert.equal(res.stability, 0.6);
-  });
-
-  test('Test 7: New card initial grading - Rating 3 (Good)', () => {
-    const now = new Date('2026-11-10T10:00:00Z');
-    const res = calculateNextReview(null, 3, now);
-
-    assert.equal(res.state, 'review');
-    assert.equal(res.stage, 'good');
-    assert.equal(res.repetitions, 1);
-    assert.equal(res.interval, 1, 'First Good interval must be 1 day');
-    assert.equal(res.stability, 1);
-  });
-
-  test('Test 8: New card initial grading - Rating 4 (Easy)', () => {
-    const now = new Date('2026-11-10T10:00:00Z');
-    const res = calculateNextReview(null, 4, now);
-
-    assert.equal(res.state, 'review');
-    assert.equal(res.stage, 'easy');
-    assert.equal(res.repetitions, 1);
-    assert.equal(res.interval, 4, 'First Easy interval must be 4 days');
-    assert.equal(res.stability, 4);
-    assert.ok(res.easeFactor > 2.5, 'Ease factor should increase on Easy');
-  });
-
-  test('Test 9: Multi-step Good (3) progression', () => {
-    let now = new Date('2026-11-10T10:00:00Z');
-    let rec = null;
-
-    // Step 1: Good -> interval 1
-    rec = calculateNextReview(rec, 3, now);
-    assert.equal(rec.interval, 1);
-    assert.equal(rec.repetitions, 1);
-
-    // Step 2: Good -> interval 3
-    now = new Date(rec.nextReview);
-    rec = calculateNextReview(rec, 3, now);
-    assert.equal(rec.interval, 3);
-    assert.equal(rec.repetitions, 2);
-
-    // Step 3: Good -> factor expansion (interval >= 3 + 1)
-    now = new Date(rec.nextReview);
-    rec = calculateNextReview(rec, 3, now);
-    assert.ok(rec.interval >= 7, `Expected interval >= 7 on 3rd Good, got ${rec.interval}`);
-    assert.equal(rec.repetitions, 3);
+  test('Test 6: Từ mới - Rất vững vào thẳng chu kỳ 4 ngày', () => {
+    const rec = calculateNextReview(null, 4, START);
     assert.equal(rec.state, 'review');
-  });
-
-  test('Test 10: Multi-step Easy (4) progression', () => {
-    let now = new Date('2026-11-10T10:00:00Z');
-    let rec = null;
-
-    // Step 1: Easy -> interval 4
-    rec = calculateNextReview(rec, 4, now);
     assert.equal(rec.interval, 4);
     assert.equal(rec.repetitions, 1);
-
-    // Step 2: Easy -> interval 7
-    now = new Date(rec.nextReview);
-    rec = calculateNextReview(rec, 4, now);
-    assert.equal(rec.interval, 7);
-    assert.equal(rec.repetitions, 2);
-
-    // Step 3: Easy -> rapid expansion (interval > 20)
-    now = new Date(rec.nextReview);
-    rec = calculateNextReview(rec, 4, now);
-    assert.ok(rec.interval >= 20, `Expected interval >= 20 on 3rd Easy, got ${rec.interval}`);
-    assert.equal(rec.repetitions, 3);
   });
 
-  test('Test 11: EaseFactor bounds constraints (1.3 <= EF <= 3.0)', () => {
-    let rec = null;
-    const now = new Date();
+  test('Test 7: Phải nhớ lại 2 lần trong ngày đầu mới lên chu kỳ 1 ngày', () => {
+    for (const first of [2, 3]) {
+      const rec = rate(calculateNextReview(null, first, START), 3);
+      assert.equal(rec.state, 'review');
+      assert.equal(rec.interval, 1);
+    }
+    // Quên giữa chừng thì làm lại từ đầu
+    const failed = rate(calculateNextReview(null, 3, START), 1);
+    assert.equal(minutes(failed), 1);
+    assert.equal(minutes(rate(failed, 3)), 10);
+  });
 
-    // 10 consecutive Again grades
+  test('Test 8: Trạng thái trí nhớ khởi tạo đúng tham số FSRS-5', () => {
+    [0.40255, 1.18385, 3.173, 15.69105].forEach((expected, i) => {
+      assert.ok(Math.abs(calculateNextReview(null, i + 1, START).stability - expected) < 1e-3);
+    });
+    const d = [1, 2, 3, 4].map(g => calculateNextReview(null, g, START).difficulty);
+    assert.ok(d[0] > d[1] && d[1] > d[2] && d[2] > d[3]);
+  });
+
+  test('Test 9: Nhớ tốt đúng hạn - chu kỳ tăng dần và không vượt 365 ngày', () => {
+    let rec = rate(calculateNextReview(null, 3, START), 3);
+    const intervals = [rec.interval];
     for (let i = 0; i < 10; i++) {
-      rec = calculateNextReview(rec, 1, now);
+      rec = rate(rec, 3);
+      intervals.push(rec.interval);
     }
-    assert.ok(rec.easeFactor >= 1.3, `EF fell below lower bound: ${rec.easeFactor}`);
-    assert.equal(rec.easeFactor, 1.3);
-
-    // 15 consecutive Easy grades
-    for (let i = 0; i < 15; i++) {
-      rec = calculateNextReview(rec, 4, now);
+    for (let i = 1; i < intervals.length; i++) {
+      assert.ok(intervals[i] > intervals[i - 1] || intervals[i] === 365, intervals.join(' > '));
     }
-    assert.ok(rec.easeFactor <= 3.0, `EF exceeded upper bound: ${rec.easeFactor}`);
-    assert.equal(rec.easeFactor, 3.0);
+    assert.ok(intervals[1] >= 3 && intervals[1] <= 10, intervals.join(' > '));
+    assert.equal(intervals.at(-1), 365);
   });
 
-  test('Test 12: Difficulty bounds (1.0 <= D <= 10.0) and mean reversion', () => {
-    let rec = null;
-    const now = new Date();
-
-    // Multiple Again grades to increase difficulty
-    for (let i = 0; i < 12; i++) {
-      rec = calculateNextReview(rec, 1, now);
-    }
-    assert.ok(rec.difficulty <= 10.0, `D exceeded upper bound: ${rec.difficulty}`);
-    assert.ok(rec.difficulty >= 8.0, `D should be high after many Again grades: ${rec.difficulty}`);
-
-    // Test mean reversion: High D card with Good ratings should gradually gravitate towards 5.0
-    const highD = rec.difficulty;
-    const recRevert = calculateNextReview(rec, 3, now);
-    assert.ok(recRevert.difficulty < highD, `D should mean-revert towards 5.0 from high D: was ${highD}, now ${recRevert.difficulty}`);
-
-    // Many Easy grades to drop difficulty
-    for (let i = 0; i < 15; i++) {
-      rec = calculateNextReview(rec, 4, now);
-    }
-    assert.ok(rec.difficulty >= 1.0, `D dropped below lower bound: ${rec.difficulty}`);
-    assert.ok(rec.difficulty <= 2.5, `D should be low after many Easy grades: ${rec.difficulty}`);
+  test('Test 10: Cùng một thẻ: Hơi khó <= Nhớ tốt <= Rất vững', () => {
+    const base = rate(rate(calculateNextReview(null, 3, START), 3), 3);
+    const [hard, good, easy] = [2, 3, 4].map(g => rate(base, g).interval);
+    assert.ok(hard < good && good < easy, [hard, good, easy].join());
   });
 
-  test('Test 13: Lapse and Relearning preservation of priorInterval (40% recovery)', () => {
-    const now = new Date('2026-11-10T10:00:00Z');
-    // A mastered card with 30 days interval
-    const masteredRecord = {
-      state: 'review',
-      stage: 'good',
-      repetitions: 4,
-      interval: 30,
-      stability: 30,
-      easeFactor: 2.5,
-      difficulty: 5.0,
-      lapses: 0,
-      lastReviewed: '2026-10-10T10:00:00Z',
-      nextReview: '2026-11-09T10:00:00Z'
-    };
+  test('Test 11: Ôn trước hạn kéo dài ít hơn ôn đúng hạn, ôn cùng ngày không đổi lịch', () => {
+    const base = { state: 'review', stage: 'good', repetitions: 3, interval: 30, stability: 30, difficulty: 5, lastReviewed: START.toISOString(), nextReview: new Date(2026, 11, 10, 10).toISOString() };
+    const early = calculateNextReview(base, 3, new Date(2026, 10, 13, 10)).stability;
+    const onTime = calculateNextReview(base, 3, new Date(2026, 11, 10, 10)).stability;
+    const late = calculateNextReview(base, 3, new Date(2027, 0, 20, 10)).stability;
+    assert.ok(early < onTime && onTime < late);
 
-    // User forgets card (Rating 1 - Again)
-    const lapsed = calculateNextReview(masteredRecord, 1, now);
+    const sameDay = calculateNextReview(base, 4, new Date(2026, 10, 10, 20));
+    assert.equal(sameDay.interval, 30);
+    assert.equal(sameDay.stability, 30);
+    assert.equal(sameDay.nextReview, base.nextReview);
+  });
+
+  test('Test 12: Độ khó luôn trong [1, 10], tăng khi quên và giảm khi rất vững', () => {
+    let rec = calculateNextReview(null, 3, START);
+    const start = rec.difficulty;
+    for (let i = 0; i < 12; i++) rec = rate(rec, 1);
+    assert.ok(rec.difficulty > start && rec.difficulty <= 10);
+    const high = rec.difficulty;
+    for (let i = 0; i < 40; i++) rec = rate(rec, 4);
+    assert.ok(rec.difficulty < high && rec.difficulty >= 1);
+  });
+
+  test('Test 13: Quên thẻ đã thuộc - học lại 10 phút, giữ một phần độ bền', () => {
+    const mastered = { state: 'review', stage: 'good', repetitions: 4, interval: 30, stability: 30, difficulty: 5, lapses: 0, lastReviewed: START.toISOString(), nextReview: new Date(2026, 11, 10, 10).toISOString() };
+    const lapsed = rate(mastered, 1);
     assert.equal(lapsed.state, 'relearning');
-    assert.equal(lapsed.stage, 'again');
-    assert.equal(lapsed.repetitions, 0);
+    assert.equal(minutes(lapsed), 10);
     assert.equal(lapsed.lapses, 1);
-    // Prior interval must be 40% of 30 days = 12 days
-    assert.equal(lapsed.priorInterval, 12, 'priorInterval should recover 40% of old 30-day interval');
-    assert.ok(Math.abs(lapsed.interval - (10 / 1440)) < 1e-6, 'Relearning interval must be 10 minutes');
+    assert.ok(lapsed.stability > 0.5 && lapsed.stability < 30);
 
-    // User subsequently relearns successfully (Rating 3 - Good)
-    const relearned = calculateNextReview(lapsed, 3, now);
-    assert.equal(relearned.state, 'review');
-    assert.equal(relearned.stage, 'good');
-    assert.equal(relearned.interval, 12, 'Interval should be restored to priorInterval (12 days)');
-    assert.equal(relearned.priorInterval, null, 'priorInterval should be cleared after recovery');
+    const good = rate(lapsed, 3);
+    assert.equal(good.state, 'review');
+    assert.ok(good.interval >= 1 && good.interval < 30);
+    assert.ok(rate(lapsed, 4).interval > good.interval - 1);
+    assert.ok(rate(good, 3).interval > good.interval);
   });
 
-  test('Test 14: Leech detection mechanism (lapses >= 4)', () => {
-    const now = new Date();
-    let rec = {
-      state: 'review',
-      stage: 'good',
-      repetitions: 3,
-      interval: 10,
-      stability: 10,
-      lapses: 0
-    };
-
-    // 1st lapse
-    rec = calculateNextReview(rec, 1, now);
+  test('Test 14: Thẻ hay quên - 4 lần quên ở giai đoạn ôn; sai liên tiếp khi học lại chỉ tính 1 lần', () => {
+    let rec = calculateNextReview(null, 4, START);
+    rec = rate(rate(rate(rec, 1), 1), 1);
     assert.equal(rec.lapses, 1);
-    assert.equal(rec.isLeech, false);
-
-    // 2nd lapse
-    rec = calculateNextReview(rec, 1, now);
-    assert.equal(rec.lapses, 2);
-    assert.equal(rec.isLeech, false);
-
-    // 3rd lapse
-    rec = calculateNextReview(rec, 1, now);
-    assert.equal(rec.lapses, 3);
-    assert.equal(rec.isLeech, false);
-
-    // 4th lapse: Threshold reached -> isLeech = true
-    rec = calculateNextReview(rec, 1, now);
+    for (let i = 0; i < 3; i++) {
+      rec = rate(rec, 3);
+      assert.equal(rec.isLeech, false);
+      rec = rate(rec, 1);
+    }
     assert.equal(rec.lapses, 4);
-    assert.equal(rec.isLeech, true, 'Card with lapses >= 4 must be flagged as leech');
+    assert.equal(rec.isLeech, true);
   });
 
-  test('Test 15: Overdue bonus calculation', () => {
-    const baseDate = new Date('2026-11-01T10:00:00Z');
-    const card = {
-      state: 'review',
-      stage: 'good',
-      repetitions: 2,
-      interval: 5,
-      stability: 5,
-      easeFactor: 2.5,
-      difficulty: 5.0,
-      lastReviewed: baseDate.toISOString()
-    };
-
-    // Case A: Reviewed on-time (5 days later)
-    const onTimeDate = new Date('2026-11-06T10:00:00Z');
-    const resultOnTime = calculateNextReview(card, 3, onTimeDate);
-
-    // Case B: Reviewed 20 days late (25 days after lastReviewed) and still remembered!
-    const lateDate = new Date('2026-11-26T10:00:00Z');
-    const resultLate = calculateNextReview(card, 3, lateDate);
-
-    assert.ok(
-      resultLate.interval > resultOnTime.interval,
-      `Overdue bonus failed: late interval (${resultLate.interval}) should exceed on-time interval (${resultOnTime.interval})`
-    );
+  test('Test 15: Bản ghi của thuật toán cũ vẫn lập lịch được', () => {
+    const old = { state: 'review', stage: 'good', step: 0, repetitions: 2, interval: 9, easeFactor: 2.5, priorInterval: null, stability: 9, difficulty: 5, lapses: 0, lastReviewed: START.toISOString(), nextReview: new Date(2026, 10, 19, 10).toISOString(), history: [{ timestamp: START.toISOString(), rating: 3, interval: 9 }] };
+    const next = rate(old, 3);
+    assert.ok(next.interval > 9 && next.interval < 60);
+    assert.ok(rate({ state: 'review', stage: 'good', interval: 5, lastReviewed: START.toISOString(), nextReview: new Date(2026, 10, 15, 10).toISOString() }, 3).interval > 5);
   });
 
   test('Test 16: Review history tracking (max 20 records)', () => {
@@ -387,7 +277,7 @@ describe('Hybrid FSRS-SM2 Spaced Repetition Engine Test Suite', () => {
 
     assert.equal(previews[1], '1 phút');
     assert.equal(previews[2], '6 phút');
-    assert.equal(previews[3], '1 ngày');
+    assert.equal(previews[3], '10 phút');
     assert.equal(previews[4], '4 ngày');
   });
 
@@ -489,11 +379,8 @@ describe('Hybrid FSRS-SM2 Spaced Repetition Engine Test Suite', () => {
 
     assert.equal(stats.total, 6);
     assert.equal(stats.newCount, 2);
-    assert.equal(stats.againCount, 1);
-    assert.equal(stats.hardCount, 1);
-    assert.equal(stats.goodCount, 1);
-    assert.equal(stats.easyCount, 1);
-    assert.equal(stats.masteredTotal, 2); // good + easy
+    assert.equal(stats.learningCount, 4);
+    assert.equal(stats.masteredTotal, 0); // chưa thẻ nào có chu kỳ từ 21 ngày
     assert.equal(stats.dueReviewCount, 1); // card 1 is due
     assert.equal(stats.leechCount, 1); // card 1 has lapses >= 4
     assert.ok(stats.avgRetention >= 90, `Avg retention should be high just after review: ${stats.avgRetention}`);
