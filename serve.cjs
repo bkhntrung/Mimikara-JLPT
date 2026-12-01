@@ -21,6 +21,9 @@ const MIME_TYPES = {
 };
 
 function openBrowser(url) {
+  // Chỉ mở trình duyệt khi chạy bằng `node serve.cjs --open` (Chay_Mimikara.bat có thêm tham số này),
+  // để trợ lý AI hay script khác chạy server không làm bật cửa sổ ngoài ý muốn.
+  if (!process.argv.includes('--open')) return;
   const startCmd = process.platform === 'win32'
     ? `start "" "${url}"`
     : process.platform === 'darwin'

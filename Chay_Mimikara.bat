@@ -27,7 +27,7 @@ call npm run build
 if errorlevel 1 goto :BUILD_ERROR
 
 :START_SERVER
-node serve.cjs
+node serve.cjs --open
 if errorlevel 1 goto :SERVER_ERROR
 goto :END
 
