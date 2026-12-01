@@ -16,6 +16,7 @@ const MIME_TYPES = {
   '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2'
 };
@@ -43,8 +44,20 @@ function startServer(port) {
 
     let filePath = path.join(distDir, reqPath);
 
+    // Audio nằm ngoài dist/ để không phải chép lại mỗi lần biên dịch
+    const isClip = reqPath.startsWith('/clips/');
+    if (isClip) {
+      const clipsDir = path.join(__dirname, 'public', 'clips');
+      filePath = path.join(__dirname, 'public', reqPath);
+      if (!filePath.startsWith(clipsDir + path.sep) || !fs.existsSync(filePath)) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+    }
+
     // If file doesn't exist or is directory, fallback to index.html (SPA)
-    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    if (!isClip && (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory())) {
       filePath = path.join(distDir, 'index.html');
     }
 
@@ -90,7 +103,7 @@ function startServer(port) {
     console.log('===============================================================');
     console.log(`  Dia chi may chu: ${url}`);
     console.log('  Cap do: N3 (871 tu), N2 (1,160 tu), N1 (1,170 tu)');
-    console.log('  Tong cong: 3,201 tu vung & 8,543 cau vi du co Furigana');
+    console.log('  Tong cong: 3,201 tu vung & 8,550 cau vi du co Furigana');
     console.log('  Tien do SRS & yeu thich duoc luu truc tiep tren may cua ban.');
     console.log('===============================================================');
     console.log('  Dang tu dong mo trinh duyet web...');

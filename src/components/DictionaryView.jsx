@@ -7,7 +7,7 @@ import {
   ChevronUp,
   CheckCircle2
 } from 'lucide-react';
-import { speakJapanese, stopSpeech } from '../utils/audio';
+import { clipFor, playClip, stopSpeech } from '../utils/audio';
 import { formatRelatedRuby, formatExampleMeaning } from '../utils/text';
 import { isMastered } from '../utils/srs';
 
@@ -188,16 +188,18 @@ export default function DictionaryView({
                       {query && <span className="block font-sans font-normal whitespace-nowrap">Unit {w.unit}</span>}
                     </span>
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        speakJapanese(w.word, soundSpeed);
-                      }}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors"
-                      title="Nghe phát âm"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </button>
+                    {clipFor(w) && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playClip(clipFor(w), soundSpeed);
+                        }}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors"
+                        title="Nghe phát âm"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    )}
 
                     <div>
                       <div className="flex items-center gap-2">
@@ -279,12 +281,14 @@ export default function DictionaryView({
                                   className={`jp-sentence font-japanese text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100 leading-relaxed ${furiganaClass}`}
                                   dangerouslySetInnerHTML={{ __html: ex.rubyHtml || ex.japanese }}
                                 />
-                                <button
-                                  onClick={() => speakJapanese(ex.japanese, soundSpeed)}
-                                  className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg shrink-0 transition-colors"
-                                >
-                                  <Volume2 className="w-4 h-4" />
-                                </button>
+                                {clipFor(w, ex.japanese) && (
+                                  <button
+                                    onClick={() => playClip(clipFor(w, ex.japanese), soundSpeed)}
+                                    className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg shrink-0 transition-colors"
+                                  >
+                                    <Volume2 className="w-4 h-4" />
+                                  </button>
+                                )}
                               </div>
                               <p className="text-sm text-slate-600 dark:text-slate-300 italic">
                                 {formatExampleMeaning(ex.meaning)}

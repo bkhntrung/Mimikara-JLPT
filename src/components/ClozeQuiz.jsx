@@ -12,7 +12,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { speakJapanese, stopSpeech } from '../utils/audio';
+import { clipFor, playClip, stopSpeech } from '../utils/audio';
 import { buildCombinedClozeQuestions } from '../utils/quizHelper';
 import { formatExampleMeaning } from '../utils/text';
 
@@ -83,7 +83,7 @@ export default function ClozeQuiz({
     const audioText = currentQ.type === 'sentence' 
       ? (currentQ.example?.japanese || currentQ.target.word)
       : (currentQ.originalText || currentQ.target.word);
-    speakJapanese(audioText, soundSpeed);
+    playClip(clipFor(currentQ.target, audioText), soundSpeed);
 
     if (isCorrect) {
       setScore(prev => prev + 1);
@@ -397,18 +397,20 @@ export default function ClozeQuiz({
             <div className="space-y-3 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 animate-fadeIn">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      const audioText = type === 'sentence' 
-                        ? (currentQ.example?.japanese || target.word)
-                        : (currentQ.originalText || target.word);
-                      speakJapanese(audioText, soundSpeed);
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 text-xs font-semibold shrink-0"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                    <span>Nghe đọc</span>
-                  </button>
+                  {clipFor(target, type === 'sentence' ? (currentQ.example?.japanese || target.word) : (currentQ.originalText || target.word)) && (
+                    <button
+                      onClick={() => {
+                        const audioText = type === 'sentence' 
+                          ? (currentQ.example?.japanese || target.word)
+                          : (currentQ.originalText || target.word);
+                        playClip(clipFor(currentQ.target, audioText), soundSpeed);
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 text-xs font-semibold shrink-0"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                      <span>Nghe đọc</span>
+                    </button>
+                  )}
                   <div className="flex items-center gap-2 flex-wrap text-sm text-slate-600 dark:text-slate-300">
                     <span className="font-semibold text-slate-700 dark:text-slate-200">Đáp án:</span>
                     <span 

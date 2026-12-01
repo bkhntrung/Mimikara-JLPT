@@ -10,7 +10,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { speakJapanese, stopSpeech } from '../utils/audio';
+import { clipFor, playClip, stopSpeech } from '../utils/audio';
 import { 
   buildQuizQuestions 
 } from '../utils/quizHelper';
@@ -141,7 +141,7 @@ export default function QuizMode({
       onQuizSRSSync(currentQ.target.id, isCorrect);
     }
 
-    speakJapanese(currentQ.target.word, soundSpeed);
+    playClip(clipFor(currentQ.target), soundSpeed);
 
     if (isCorrect) {
       setScore(prev => prev + 1);
@@ -550,13 +550,15 @@ export default function QuizMode({
                   <span className="text-sm font-mono text-slate-500 dark:text-slate-400">
                     ({target.reading}) {target.hanviet ? `[${target.hanviet}]` : ''}
                   </span>
-                  <button
-                    onClick={() => speakJapanese(target.word, soundSpeed)}
-                    className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors"
-                    title="Nghe phát âm từ vựng"
-                  >
-                    <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </button>
+                  {clipFor(target) && (
+                    <button
+                      onClick={() => playClip(clipFor(target), soundSpeed)}
+                      className="p-1.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors"
+                      title="Nghe phát âm từ vựng"
+                    >
+                      <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </button>
+                  )}
                 </div>
 
                 <button
@@ -583,14 +585,16 @@ export default function QuizMode({
                       className={`jp-sentence font-japanese text-base sm:text-lg font-bold text-purple-900 dark:text-purple-100 ${furiganaClass}`}
                       dangerouslySetInnerHTML={{ __html: currentQ.correctRubyHtml || currentQ.correctAnswer }}
                     />
-                    <button
-                      type="button"
-                      onClick={() => speakJapanese(currentQ.correctAnswer, soundSpeed)}
-                      title="Nghe phát âm đáp án"
-                      className="p-1 text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/40 rounded-lg transition-colors"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </button>
+                    {clipFor(target, currentQ.correctAnswer) && (
+                      <button
+                        type="button"
+                        onClick={() => playClip(clipFor(target, currentQ.correctAnswer), soundSpeed)}
+                        title="Nghe phát âm đáp án"
+                        className="p-1 text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/40 rounded-lg transition-colors"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    )}
                     {currentQ.relationMeaning && (
                       <span className="text-sm text-purple-700 dark:text-purple-300">
                         - {currentQ.relationMeaning}
@@ -607,14 +611,16 @@ export default function QuizMode({
                       className={`jp-sentence font-japanese text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100 leading-relaxed ${furiganaClass}`}
                       dangerouslySetInnerHTML={{ __html: target.examples[0].rubyHtml || target.examples[0].japanese }}
                     />
-                    <button
-                      type="button"
-                      onClick={() => speakJapanese(target.examples[0].japanese, soundSpeed)}
-                      title="Nghe phát âm câu ví dụ"
-                      className="p-1.5 text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-lg transition-colors flex-shrink-0"
-                    >
-                      <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </button>
+                    {clipFor(target, target.examples[0].japanese) && (
+                      <button
+                        type="button"
+                        onClick={() => playClip(clipFor(target, target.examples[0].japanese), soundSpeed)}
+                        title="Nghe phát âm câu ví dụ"
+                        className="p-1.5 text-indigo-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-lg transition-colors flex-shrink-0"
+                      >
+                        <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                    )}
                   </div>
                   <div className="text-sm text-slate-600 dark:text-slate-300 italic mt-1.5">
                     {formatExampleMeaning(target.examples[0].meaning)}

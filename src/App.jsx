@@ -25,7 +25,7 @@ import {
   getNewWordsForToday,
   isMastered
 } from './utils/srs';
-import { speakJapanese, stopSpeech } from './utils/audio';
+import { clipFor, playClip, stopSpeech } from './utils/audio';
 import { seededShuffle } from './utils/shuffle';
 import { TabSyncManager } from './utils/tabSync';
 import { DATASETS, isLevel, loadLevelData } from './data/levels';
@@ -761,7 +761,7 @@ export default function App() {
         // Trong bài tập, phím A là chọn đáp án A
         if (studyMode !== 'flashcard') return;
         const curWord = activeDueWord || activeWords[currentIndex];
-        if (curWord) speakJapanese(curWord.word, soundSpeed);
+        if (curWord) playClip(clipFor(curWord), soundSpeed);
       } else if (['1', '2', '3', '4'].includes(e.key)) {
         const curWord = activeDueWord || activeWords[currentIndex];
         if (curWord && studyMode === 'flashcard' && (!isSessionCompleted || activeDueWord)) {

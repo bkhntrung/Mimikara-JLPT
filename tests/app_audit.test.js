@@ -326,7 +326,7 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
     const quizPath = path.resolve('src/components/QuizMode.jsx');
     const quizContent = fs.readFileSync(quizPath, 'utf8');
     assert.ok(quizContent.includes('font-japanese text-base sm:text-lg font-semibold'), 'QuizMode phải có font-japanese lớn cho câu ví dụ');
-    assert.ok(quizContent.includes('speakJapanese(target.examples[0].japanese'), 'QuizMode phải có nút phát âm câu ví dụ');
+    assert.ok(quizContent.includes('playClip(clipFor(target, target.examples[0].japanese)'), 'QuizMode phải có nút phát âm câu ví dụ');
 
     // 2. Kiểm tra Header hiển thị số từ thực tế tránh ảo giác mất dữ liệu
     const headerPath = path.resolve('src/components/Header.jsx');

@@ -17,7 +17,7 @@ import {
   RotateCcw,
   CheckCircle2
 } from 'lucide-react';
-import { speakJapanese, stopSpeech } from '../utils/audio';
+import { clipFor, playClip, stopSpeech } from '../utils/audio';
 import { 
   previewNextIntervals,
   isMastered,
@@ -179,7 +179,7 @@ export default function FlashcardDeck({
 
     // 3. Chỉ tự động phát âm khi người dùng THỰC SỰ LẬT từ trước ra sau của CÙNG MỘT TỪ
     if (wasFlippedToBack && autoPlayAudio && currentWord) {
-      speakJapanese(currentWord.word, soundSpeed);
+      playClip(clipFor(currentWord), soundSpeed);
     }
   }, [isFlipped, currentWord?.id, autoPlayAudio, soundSpeed]);
 
@@ -235,7 +235,7 @@ export default function FlashcardDeck({
   const handleSpeak = (text, e) => {
     if (e) e.stopPropagation();
     setIsPlayingAudio(true);
-    speakJapanese(text, soundSpeed);
+    playClip(clipFor(currentWord, text), soundSpeed);
     setTimeout(() => setIsPlayingAudio(false), 1200);
   };
 
@@ -555,14 +555,16 @@ export default function FlashcardDeck({
                 )}
               </div>
 
-              <button
-                onClick={(e) => handleSpeak(activeCardMode === 'context' && clozeData?.example ? clozeData.example.japanese : currentWord.word, e)}
-                title="Nghe phát âm (A)"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 border border-indigo-200/60 dark:border-indigo-800/60 text-xs font-semibold transition-all hover:scale-105 active:scale-95"
-              >
-                <Volume2 className={`w-4 h-4 ${isPlayingAudio ? 'animate-bounce text-indigo-600' : ''}`} />
-                <span>Nghe đọc (A)</span>
-              </button>
+              {clipFor(currentWord, activeCardMode === 'context' && clozeData?.example ? clozeData.example.japanese : currentWord.word) && (
+                <button
+                  onClick={(e) => handleSpeak(activeCardMode === 'context' && clozeData?.example ? clozeData.example.japanese : currentWord.word, e)}
+                  title="Nghe phát âm (A)"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 border border-indigo-200/60 dark:border-indigo-800/60 text-xs font-semibold transition-all hover:scale-105 active:scale-95"
+                >
+                  <Volume2 className={`w-4 h-4 ${isPlayingAudio ? 'animate-bounce text-indigo-600' : ''}`} />
+                  <span>Nghe đọc (A)</span>
+                </button>
+              )}
             </div>
 
             {/* Front Main Body: Context Cloze Mode vs Kanji Focus Mode */}
@@ -695,13 +697,15 @@ export default function FlashcardDeck({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={(e) => handleSpeak(currentWord.word, e)}
-                    className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 border border-indigo-200 dark:border-indigo-800 transition-colors"
-                    title="Phát âm từ vựng (A)"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                  </button>
+                  {clipFor(currentWord) && (
+                    <button
+                      onClick={(e) => handleSpeak(currentWord.word, e)}
+                      className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900 border border-indigo-200 dark:border-indigo-800 transition-colors"
+                      title="Phát âm từ vựng (A)"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                    </button>
+                  )}
 
                   <button
                     onClick={(e) => {
@@ -725,14 +729,16 @@ export default function FlashcardDeck({
                       <span>Câu ví dụ hoàn chỉnh (Đã giải mã)</span>
                     </div>
 
-                    <button
-                      onClick={(e) => handleSpeak(clozeData.example.japanese, e)}
-                      title="Nghe đọc toàn bộ câu này"
-                      className="flex items-center gap-1 px-2 py-0.5 rounded-md text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 font-semibold text-xs transition-colors"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                      <span>Nghe câu</span>
-                    </button>
+                    {clipFor(currentWord, clozeData.example.japanese) && (
+                      <button
+                        onClick={(e) => handleSpeak(clozeData.example.japanese, e)}
+                        title="Nghe đọc toàn bộ câu này"
+                        className="flex items-center gap-1 px-2 py-0.5 rounded-md text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 font-semibold text-xs transition-colors"
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                        <span>Nghe câu</span>
+                      </button>
+                    )}
                   </div>
 
                   <p 
@@ -917,13 +923,15 @@ export default function FlashcardDeck({
                             className={`jp-sentence font-japanese text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100 leading-relaxed ${furiganaClass}`}
                             dangerouslySetInnerHTML={{ __html: ex.rubyHtml || ex.japanese }}
                           />
-                          <button
-                            onClick={(e) => handleSpeak(ex.japanese, e)}
-                            title="Nghe câu này"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-700 shrink-0 transition-colors"
-                          >
-                            <Volume2 className="w-4 h-4" />
-                          </button>
+                          {clipFor(currentWord, ex.japanese) && (
+                            <button
+                              onClick={(e) => handleSpeak(ex.japanese, e)}
+                              title="Nghe câu này"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-700 shrink-0 transition-colors"
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                         <p className="text-slate-500 dark:text-slate-400 text-sm italic">
                           {formatExampleMeaning(ex.meaning)}

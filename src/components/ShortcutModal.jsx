@@ -14,7 +14,7 @@ export default function ShortcutModal({ isOpen, onClose }) {
     { key: '3', desc: 'Đánh giá: Nhớ tốt (từ mới: 10 phút, rồi 1 ngày)' },
     { key: '4', desc: 'Đánh giá: Rất vững (từ mới: 4 ngày)' },
     { key: 'Ctrl + Z / Z', desc: 'Hoàn tác thao tác trước (Đánh giá SRS, gắn sao)' },
-    { key: 'A', desc: 'Phát âm tiếng Nhật (Nghe giọng đọc chuẩn)' },
+    { key: 'A', desc: 'Nghe từ (giọng đọc trong sách)' },
     { key: 'F', desc: 'Bật / Tắt hiển thị Furigana trên Kanji' },
     { key: 'S', desc: 'Lưu / Bỏ lưu từ vào danh sách Yêu thích (Star)' },
     { key: 'Q', desc: 'Chuyển nhanh chế độ: Flashcard / Bài tập / Sổ từ vựng' },

@@ -9,3 +9,7 @@ yarn-debug.log*
 yarn-error.log*
 .gemini
 anki_exports/*.tsv
+
+# Audio sách (có bản quyền, repo công khai): chỉ giữ trên máy
+public/audio/
+public/clips/

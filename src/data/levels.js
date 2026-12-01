@@ -10,7 +10,10 @@ export const DATASETS = {};
 
 export async function loadLevelData(level) {
   if (!DATASETS[level]) {
-    DATASETS[level] = (await LOADERS[level]()).default;
+    const data = (await LOADERS[level]()).default;
+    // Gắn cấp độ vào từng từ để tìm đúng file audio
+    data.vocabulary.forEach(word => { word.level = level; });
+    DATASETS[level] = data;
   }
   return DATASETS[level];
 }

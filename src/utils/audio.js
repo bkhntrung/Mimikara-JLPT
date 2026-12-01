@@ -1,61 +1,38 @@
-// Web Speech API wrapper for Native Japanese TTS with preloaded voices and speed control
+// Phát audio giọng đọc trong sách Mimikara. KHÔNG dùng giọng máy (TTS):
+// chỗ nào sách không có audio thì không phát và không hiện nút loa.
+// File nằm ở public/clips/<cấp>/<id>w.mp3 (từ) và <id>e.mp3 (câu ví dụ sách có đọc),
+// chỉ có trên máy (không đưa lên git).
+import manifest from '../data/audioClips.json' with { type: 'json' };
 
-let jaVoice = null;
+const missing = Object.fromEntries(
+  Object.entries(manifest).map(([level, m]) => [level, { w: new Set(m.noWord), e: new Set(m.noExample), exampleIndex: m.exampleIndex ?? {} }])
+);
 
-function loadVoices() {
-  if (!('speechSynthesis' in window)) return;
-  const voices = window.speechSynthesis.getVoices();
-  jaVoice = voices.find(v => 
-    v.lang.startsWith('ja') || 
-    v.lang === 'ja_JP' || 
-    v.name.includes('Japanese') || 
-    v.name.includes('Kyoko') || 
-    v.name.includes('Otoya') || 
-    v.name.includes('Google 日本語')
-  );
+let player = null;
+
+/** Đường dẫn audio của `text` thuộc từ `word` (chính từ đó hoặc câu ví dụ sách có đọc), null nếu không có. */
+export function clipFor(word, text = word?.word) {
+  if (!word || !text) return null;
+  const info = missing[word.level];
+  if (!info) return null;
+  // Sách chỉ đọc một câu ví dụ cho mỗi từ, thường là câu đầu
+  const spoken = word.examples?.[info.exampleIndex[word.id] ?? 0]?.japanese;
+  const part = text === word.word ? 'w' : text === spoken ? 'e' : null;
+  if (!part || info[part].has(word.id)) return null;
+  return `/clips/${word.level.toLowerCase()}/${word.id}${part}.mp3`;
 }
 
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  loadVoices();
-  window.speechSynthesis.onvoiceschanged = loadVoices;
-}
-
-export function speakJapanese(text, rate = 1.0) {
-  if (!('speechSynthesis' in window)) {
-    console.warn('Speech synthesis not supported in this browser.');
-    return;
-  }
-
-  // Cancel any ongoing speech
-  window.speechSynthesis.cancel();
-
-  if (!text) return;
-
-  // Clean text from any HTML tags, furigana annotations, or symbols
-  const cleanText = text.replace(/<rt>[\s\S]*?<\/rt>/gi, '')
-                        .replace(/<rp>[\s\S]*?<\/rp>/gi, '')
-                        .replace(/<[^>]+>/g, '')
-                        .replace(/&nbsp;/g, ' ')
-                        .replace(/[―_【】？]/g, '')
-                        .trim();
-
-  if (!cleanText) return;
-
-  const utterance = new SpeechSynthesisUtterance(cleanText);
-  utterance.lang = 'ja-JP';
-  utterance.rate = rate;
-  utterance.pitch = 1.0;
-
-  if (!jaVoice) loadVoices();
-  if (jaVoice) {
-    utterance.voice = jaVoice;
-  }
-
-  window.speechSynthesis.speak(utterance);
+export function playClip(url, rate = 1.0) {
+  stopSpeech();
+  if (!url || typeof Audio === 'undefined') return;
+  player = new Audio(url);
+  player.playbackRate = rate;
+  player.play().catch((err) => console.warn('Không phát được audio:', url, err.message));
 }
 
 export function stopSpeech() {
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
+  if (player) {
+    player.pause();
+    player = null;
   }
 }
