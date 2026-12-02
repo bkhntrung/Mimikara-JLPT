@@ -7,6 +7,9 @@
     --slate-400: 82 106 120;
     --slate-500: 72 96 110;
     --tone-500: 40%;
+    --scroll-track: #dde5ea;
+    --scroll-thumb: #4f7488;
+    --scroll-thumb-hover: #2f5367;
   }
 
   .dark {
@@ -14,6 +17,9 @@
     --slate-400: 164 187 199;
     --slate-500: 150 174 187;
     --tone-500: 60%;
+    --scroll-track: #1b2a35;
+    --scroll-thumb: #7fa6bb;
+    --scroll-thumb-hover: #a9cbdd;
   }
 
   body {
@@ -141,21 +147,32 @@ rp {
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 12px;
+  height: 12px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--scroll-track);
 }
 
+/* Viền trong suốt + background-clip: chừa khe giữa thanh kéo và rãnh */
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+  background-color: var(--scroll-thumb);
+  background-clip: padding-box;
+  border: 2px solid transparent;
   border-radius: 9999px;
+  min-height: 48px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.7);
+  background-color: var(--scroll-thumb-hover);
+}
+
+/* Firefox không hiểu ::-webkit-scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  }
 }
 
 @keyframes fadeIn {
