@@ -147,8 +147,8 @@ rp {
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -159,7 +159,7 @@ rp {
 ::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb);
   background-clip: padding-box;
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   border-radius: 9999px;
   min-height: 48px;
 }
