@@ -44,6 +44,22 @@ function loadSavedUnit(level) {
   return unit === 0 || units.some(u => u.unit === unit) ? unit : 1;
 }
 
+// Từ đang học gần nhất của một cấp độ, lưu theo id để F5 quay lại đúng từ đó
+const getPositionKey = (level) => `mimikara_${level.toLowerCase()}_position`;
+
+function loadSavedIndex(level, unit) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(getPositionKey(level)));
+    if (!saved || saved.unit !== unit) return 0;
+    const words = DATASETS[level]?.vocabulary || [];
+    const list = unit === 0 ? words : words.filter(w => w.unit === unit);
+    const index = list.findIndex(w => w.id === saved.wordId);
+    return index >= 0 ? index : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export default function App() {
   // Level State: 'N1' | 'N2' | 'N3'
   const [currentLevel, setCurrentLevel] = useState(() => {
@@ -77,7 +93,9 @@ export default function App() {
     const key = isClozeVisible ? 'cloze' : 'quiz';
     setOpenedExercises(prev => (prev[key] ? prev : { ...prev, [key]: true }));
   }, [isQuizVisible, isClozeVisible]);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(() => loadSavedIndex(currentLevel, currentUnit));
+  // Vị trí cần khôi phục khi vừa mở app hoặc vừa đổi cấp độ (hiệu ứng đổi Unit bên dưới sẽ dùng nó thay cho 0)
+  const restoreIndexRef = useRef({ level: currentLevel, unit: currentUnit, index: currentIndex });
   const [isFlipped, setIsFlipped] = useState(false);
   const [furiganaMode, setFuriganaMode] = useState(() => {
     const saved = localStorage.getItem('mimikara_furigana_mode');
@@ -291,8 +309,11 @@ export default function App() {
     setCurrentLevel(lvl);
     currentLevelRef.current = lvl;
     localStorage.setItem('mimikara_level', lvl);
-    setCurrentUnit(loadSavedUnit(lvl));
-    setCurrentIndex(0);
+    const savedUnit = loadSavedUnit(lvl);
+    const savedIndex = loadSavedIndex(lvl, savedUnit);
+    restoreIndexRef.current = { level: lvl, unit: savedUnit, index: savedIndex };
+    setCurrentUnit(savedUnit);
+    setCurrentIndex(savedIndex);
     setIsFlipped(false);
     setIsShuffled(false);
     setIsSessionCompleted(false);
@@ -318,10 +339,14 @@ export default function App() {
   isFlippedRef.current = isFlipped;
   studyModeRef.current = studyMode;
 
-  // Reset index & flip state when unit changes
+  // Reset index & flip state when unit changes (trừ lúc vừa mở app/đổi cấp độ: giữ từ đang học dở)
   useEffect(() => {
     stopSpeech();
-    setCurrentIndex(0);
+    // Không xóa mốc khi còn khớp: StrictMode chạy hiệu ứng hai lần lúc mở app
+    const restore = restoreIndexRef.current;
+    const shouldRestore = restore && restore.level === currentLevelRef.current && restore.unit === currentUnit;
+    if (!shouldRestore) restoreIndexRef.current = null;
+    setCurrentIndex(shouldRestore ? restore.index : 0);
     setIsFlipped(false);
     setIsSessionCompleted(false);
     sessionInitialRecordsRef.current = {};
@@ -329,6 +354,13 @@ export default function App() {
     setCanUndo(false);
     setActiveDue(null);
   }, [currentUnit, setActiveDue]);
+
+  // Ghi nhớ từ đang học (theo thứ tự trong Unit) để tải lại trang không quay về từ đầu
+  useEffect(() => {
+    const word = activeWords[currentIndex];
+    if (!word) return;
+    localStorage.setItem(getPositionKey(currentLevel), JSON.stringify({ unit: currentUnit, wordId: word.id }));
+  }, [currentLevel, currentUnit, activeWords, currentIndex]);
 
   // Bộ đếm thời gian thực theo dõi thẻ đến hạn trong toàn cấp độ (không giới hạn ở Unit đang mở)
   useEffect(() => {
