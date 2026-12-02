@@ -102,8 +102,8 @@ function startServer(port) {
     console.log('    MIMIKARA OBOERU JLPT (N3 - N2 - N1) FLASHCARD');
     console.log('===============================================================');
     console.log(`  Dia chi may chu: ${url}`);
-    console.log('  Cap do: N3 (871 tu), N2 (1,160 tu), N1 (1,170 tu)');
-    console.log('  Tong cong: 3,201 tu vung & 8,550 cau vi du co Furigana');
+    console.log('  Cap do: N3 (880 tu), N2 (1,160 tu), N1 (1,170 tu)');
+    console.log('  Tong cong: 3,210 tu vung & 8,574 cau vi du co Furigana');
     console.log('  Tien do SRS & yeu thich duoc luu truc tiep tren may cua ban.');
     console.log('===============================================================');
     console.log('  Dang tu dong mo trinh duyet web...');

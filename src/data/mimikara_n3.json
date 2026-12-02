@@ -2,7 +2,7 @@
   "title": "Mimi Kara Oboeru N3 Goi (耳から覚える日本語能力試験N3 語彙)",
   "source": "https://www.vnjpclub.com/mimikara-n3-tu-vung/",
   "scrapedAt": "2026-11-10T00:25:46.965Z",
-  "totalWords": 871,
+  "totalWords": 880,
   "unitSummaries": [
     {
       "unit": 1,
@@ -54,9 +54,9 @@
     },
     {
       "unit": 9,
-      "words": 71,
-      "examples": 141,
-      "related": 103
+      "words": 80,
+      "examples": 161,
+      "related": 116
     },
     {
       "unit": 10,
@@ -31117,6 +31117,442 @@
         "notes": []
       },
       "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/46.mp3"
+    },
+    {
+      "id": 667,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "場面",
+      "reading": "ばめん",
+      "wordHtml": "<ruby>場面<rp>（</rp><rt>ばめん</rt><rp>）</rp></ruby>",
+      "hanviet": "TRƯỜNG DIỆN",
+      "meanings": [
+        "tình huống, hiện trường, cảnh (phim)"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "目の前でトラックとバスが衝突した。その場面が夢に出てきた",
+          "rubyHtml": "<ruby>目<rp>（</rp><rt>め</rt><rp>）</rp></ruby>の<ruby>前<rp>（</rp><rt>まえ</rt><rp>）</rp></ruby>でトラックとバスが<ruby>衝突<rp>（</rp><rt>しょうとつ</rt><rp>）</rp></ruby>した。その<ruby>場面<rp>（</rp><rt>ばめん</rt><rp>）</rp></ruby>が<ruby>夢<rp>（</rp><rt>ゆめ</rt><rp>）</rp></ruby>に<ruby>出<rp>（</rp><rt>で</rt><rp>）</rp></ruby>てきた",
+          "meaning": "Xe tải và xe bus đã va chạm trước mắt tôi. Cảnh đó đã xuất hiện trong giấc mơ."
+        },
+        {
+          "seq": 2,
+          "japanese": "ドラマの場面が変わる",
+          "rubyHtml": "ドラマの<ruby>場面<rp>（</rp><rt>ばめん</rt><rp>）</rp></ruby>が<ruby>変<rp>（</rp><rt>か</rt><rp>）</rp></ruby>わる",
+          "meaning": "Thay đổi cảnh của bộ phim."
+        }
+      ],
+      "related": {
+        "compounds": [
+          {
+            "text": "名＿",
+            "rubyHtml": "<ruby>名<rp>（</rp><rt>めい</rt><rp>）</rp></ruby>＿",
+            "meaning": "Cảnh nổi tiếng",
+            "badge": "合"
+          }
+        ],
+        "collocations": [],
+        "synonyms": [],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
+    },
+    {
+      "id": 668,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "機会",
+      "reading": "きかい",
+      "wordHtml": "<ruby>機会<rp>（</rp><rt>きかい</rt><rp>）</rp></ruby>",
+      "hanviet": "CƠ HỘI",
+      "meanings": [
+        "cơ hội"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "彼女と二人で話したいのだが、なかなか機会がない",
+          "rubyHtml": "<ruby>彼女<rp>（</rp><rt>かのじょ</rt><rp>）</rp></ruby>と<ruby>二人<rp>（</rp><rt>ふたり</rt><rp>）</rp></ruby>で<ruby>話<rp>（</rp><rt>はな</rt><rp>）</rp></ruby>したいのだが、なかなか<ruby>機会<rp>（</rp><rt>きかい</rt><rp>）</rp></ruby>がない",
+          "meaning": "Tôi muốn nói chuyện hai người với cô ấy nhưng mãi mà không có cơ hội."
+        },
+        {
+          "seq": 2,
+          "japanese": "バレンタインデーは愛の告白のいい機会だ",
+          "rubyHtml": "バレンタインデーは<ruby>愛<rp>（</rp><rt>あい</rt><rp>）</rp></ruby>の<ruby>告白<rp>（</rp><rt>こくはく</rt><rp>）</rp></ruby>のいい<ruby>機会<rp>（</rp><rt>きかい</rt><rp>）</rp></ruby>だ",
+          "meaning": "Valentine là cơ hội tốt để bày tỏ tình cảm."
+        }
+      ],
+      "related": {
+        "compounds": [],
+        "collocations": [
+          {
+            "text": "＿がある ⇔ ない、いい＿",
+            "rubyHtml": "＿がある ⇔ ない、いい＿",
+            "meaning": "Có cơ hội ⇔ không có cơ hội, cơ hội tốt",
+            "badge": "連"
+          }
+        ],
+        "synonyms": [
+          {
+            "text": "チャンス",
+            "rubyHtml": "チャンス",
+            "meaning": "Cơ hội",
+            "badge": "類"
+          }
+        ],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
+    },
+    {
+      "id": 669,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "距離",
+      "reading": "きょり",
+      "wordHtml": "<ruby>距離<rp>（</rp><rt>きょり</rt><rp>）</rp></ruby>",
+      "hanviet": "CỰ LI",
+      "meanings": [
+        "cự li, khoảng cách"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "駅からの距離を測る",
+          "rubyHtml": "<ruby>駅<rp>（</rp><rt>えき</rt><rp>）</rp></ruby>からの<ruby>距離<rp>（</rp><rt>きょり</rt><rp>）</rp></ruby>を<ruby>測<rp>（</rp><rt>はか</rt><rp>）</rp></ruby>る",
+          "meaning": "Đo khoảng cách từ nhà ga."
+        },
+        {
+          "seq": 2,
+          "japanese": "ここから学校までは、かなり距離がある",
+          "rubyHtml": "ここから<ruby>学校<rp>（</rp><rt>がっこう</rt><rp>）</rp></ruby>までは、かなり<ruby>距離<rp>（</rp><rt>きょり</rt><rp>）</rp></ruby>がある",
+          "meaning": "Từ đây đến trường có khoảng cách kha khá."
+        }
+      ],
+      "related": {
+        "compounds": [
+          {
+            "text": "遠＿ ⇔ 近＿",
+            "rubyHtml": "<ruby>遠<rp>（</rp><rt>えん</rt><rp>）</rp></ruby>＿ ⇔ <ruby>近<rp>（</rp><rt>きん</rt><rp>）</rp></ruby>＿",
+            "meaning": "Khoảng cách xa ⇔ khoảng cách gần",
+            "badge": "合"
+          }
+        ],
+        "collocations": [
+          {
+            "text": "＿がある",
+            "rubyHtml": "＿がある",
+            "meaning": "Có khoảng cách",
+            "badge": "連"
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
+    },
+    {
+      "id": 670,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "提案",
+      "reading": "ていあん",
+      "wordHtml": "<ruby>提案<rp>（</rp><rt>ていあん</rt><rp>）</rp></ruby>",
+      "hanviet": "ĐỀ ÁN",
+      "meanings": [
+        "đề án, đề xuất"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "会議で提案をする",
+          "rubyHtml": "<ruby>会議<rp>（</rp><rt>かいぎ</rt><rp>）</rp></ruby>で<ruby>提案<rp>（</rp><rt>ていあん</rt><rp>）</rp></ruby>をする",
+          "meaning": "Đề xuất dự án trong cuộc họp."
+        },
+        {
+          "seq": 2,
+          "japanese": "社長に新しい計画を提案する",
+          "rubyHtml": "<ruby>社長<rp>（</rp><rt>しゃちょう</rt><rp>）</rp></ruby>に<ruby>新<rp>（</rp><rt>あたら</rt><rp>）</rp></ruby>しい<ruby>計画<rp>（</rp><rt>けいかく</rt><rp>）</rp></ruby>を<ruby>提案<rp>（</rp><rt>ていあん</rt><rp>）</rp></ruby>する",
+          "meaning": "Đề xuất dự án với giám đốc."
+        }
+      ],
+      "related": {
+        "compounds": [],
+        "collocations": [],
+        "synonyms": [],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
+    },
+    {
+      "id": 671,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "やり取り",
+      "reading": "やりとり",
+      "wordHtml": "やり<ruby>取<rp>（</rp><rt>と</rt><rp>）</rp></ruby>り",
+      "hanviet": "THỦ",
+      "meanings": [
+        "trao đổi"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "友だちとメールでやりとりする",
+          "rubyHtml": "<ruby>友<rp>（</rp><rt>とも</rt><rp>）</rp></ruby>だちとメールでやりとりする",
+          "meaning": "Trao đổi mail với bạn bè."
+        },
+        {
+          "seq": 2,
+          "japanese": "情報のやりとり",
+          "rubyHtml": "<ruby>情報<rp>（</rp><rt>じょうほう</rt><rp>）</rp></ruby>のやりとり",
+          "meaning": "Trao đổi thông tin."
+        }
+      ],
+      "related": {
+        "compounds": [],
+        "collocations": [],
+        "synonyms": [
+          {
+            "text": "交換",
+            "rubyHtml": "<ruby>交換<rp>（</rp><rt>こうかん</rt><rp>）</rp></ruby>",
+            "meaning": "Trao đổi",
+            "badge": "類"
+          }
+        ],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
+    },
+    {
+      "id": 672,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "知識",
+      "reading": "ちしき",
+      "wordHtml": "<ruby>知識<rp>（</rp><rt>ちしき</rt><rp>）</rp></ruby>",
+      "hanviet": "TRI THỨC",
+      "meanings": [
+        "tri thức / kiến thức"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "本を読んで知識を身につける",
+          "rubyHtml": "<ruby>本<rp>（</rp><rt>ほん</rt><rp>）</rp></ruby>を<ruby>読<rp>（</rp><rt>よ</rt><rp>）</rp></ruby>んで<ruby>知識<rp>（</rp><rt>ちしき</rt><rp>）</rp></ruby>を<ruby>身<rp>（</rp><rt>み</rt><rp>）</rp></ruby>につける",
+          "meaning": "Đọc sách để tích lũy kiến thức."
+        }
+      ],
+      "related": {
+        "compounds": [
+          {
+            "text": "専門＿",
+            "rubyHtml": "<ruby>専門<rp>（</rp><rt>せんもん</rt><rp>）</rp></ruby>＿",
+            "meaning": "Kiến thức chuyên môn",
+            "badge": "合"
+          }
+        ],
+        "collocations": [
+          {
+            "text": "＿が豊富だ ⇔ 乏しい、＿が身につく、＿を身につける、＿を得る",
+            "rubyHtml": "＿が<ruby>豊富<rp>（</rp><rt>ほうふ</rt><rp>）</rp></ruby>だ ⇔ <ruby>乏<rp>（</rp><rt>とぼ</rt><rp>）</rp></ruby>しい、＿が<ruby>身<rp>（</rp><rt>み</rt><rp>）</rp></ruby>につく、＿を<ruby>身<rp>（</rp><rt>み</rt><rp>）</rp></ruby>につける、＿を<ruby>得<rp>（</rp><rt>え</rt><rp>）</rp></ruby>る",
+            "meaning": "Kiến thức phong phú ⇔ nghèo nàn; tích lũy được kiến thức; tiếp thu kiến thức",
+            "badge": "連"
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
+    },
+    {
+      "id": 673,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "実力",
+      "reading": "じつりょく",
+      "wordHtml": "<ruby>実力<rp>（</rp><rt>じつりょく</rt><rp>）</rp></ruby>",
+      "hanviet": "THỰC LỰC",
+      "meanings": [
+        "thực lực"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "試合で実力を出す",
+          "rubyHtml": "<ruby>試合<rp>（</rp><rt>しあい</rt><rp>）</rp></ruby>で<ruby>実力<rp>（</rp><rt>じつりょく</rt><rp>）</rp></ruby>を<ruby>出<rp>（</rp><rt>だ</rt><rp>）</rp></ruby>す",
+          "meaning": "Thể hiện thực lực trong trận đấu."
+        }
+      ],
+      "related": {
+        "compounds": [],
+        "collocations": [
+          {
+            "text": "＿がある ⇔ ない、＿がつく、＿をつける、＿を出す、＿を発揮する",
+            "rubyHtml": "＿がある ⇔ ない、＿がつく、＿をつける、＿を<ruby>出<rp>（</rp><rt>だ</rt><rp>）</rp></ruby>す、＿を<ruby>発揮<rp>（</rp><rt>はっき</rt><rp>）</rp></ruby>する",
+            "meaning": "Có thực lực ⇔ không có thực lực, có thực lực, thể hiện thực lực, phát huy thực lực",
+            "badge": "連"
+          }
+        ],
+        "synonyms": [],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
+    },
+    {
+      "id": 674,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "手段",
+      "reading": "しゅだん",
+      "wordHtml": "<ruby>手段<rp>（</rp><rt>しゅだん</rt><rp>）</rp></ruby>",
+      "hanviet": "THỦ ĐOẠN",
+      "meanings": [
+        "cách thức, phương pháp"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "問題を解決するために必要な手段をとる",
+          "rubyHtml": "<ruby>問題<rp>（</rp><rt>もんだい</rt><rp>）</rp></ruby>を<ruby>解決<rp>（</rp><rt>かいけつ</rt><rp>）</rp></ruby>するために<ruby>必要<rp>（</rp><rt>ひつよう</rt><rp>）</rp></ruby>な<ruby>手段<rp>（</rp><rt>しゅだん</rt><rp>）</rp></ruby>をとる",
+          "meaning": "Áp dụng những biện pháp cần thiết để giải quyết vấn đề."
+        },
+        {
+          "seq": 2,
+          "japanese": "目的のためには手段を選ばない",
+          "rubyHtml": "<ruby>目的<rp>（</rp><rt>もくてき</rt><rp>）</rp></ruby>のためには<ruby>手段<rp>（</rp><rt>しゅだん</rt><rp>）</rp></ruby>を<ruby>選<rp>（</rp><rt>えら</rt><rp>）</rp></ruby>ばない",
+          "meaning": "Không từ thủ đoạn để đạt được mục đích."
+        },
+        {
+          "seq": 3,
+          "japanese": "手術は最後の手段だ",
+          "rubyHtml": "<ruby>手術<rp>（</rp><rt>しゅじゅつ</rt><rp>）</rp></ruby>は<ruby>最後<rp>（</rp><rt>さいご</rt><rp>）</rp></ruby>の<ruby>手段<rp>（</rp><rt>しゅだん</rt><rp>）</rp></ruby>だ",
+          "meaning": "Phẫu thuật là phương án cuối cùng."
+        }
+      ],
+      "related": {
+        "compounds": [
+          {
+            "text": "交通＿",
+            "rubyHtml": "<ruby>交通<rp>（</rp><rt>こうつう</rt><rp>）</rp></ruby>＿",
+            "meaning": "Phương tiện giao thông",
+            "badge": "合"
+          }
+        ],
+        "collocations": [
+          {
+            "text": "｛必要な／強引な …｝＿をとる",
+            "rubyHtml": "｛<ruby>必要<rp>（</rp><rt>ひつよう</rt><rp>）</rp></ruby>な／<ruby>強引<rp>（</rp><rt>ごういん</rt><rp>）</rp></ruby>な …｝＿をとる",
+            "meaning": "Dùng phương pháp cần thiết/ cưỡng chế.",
+            "badge": "連"
+          }
+        ],
+        "synonyms": [
+          {
+            "text": "方法",
+            "rubyHtml": "<ruby>方法<rp>（</rp><rt>ほうほう</rt><rp>）</rp></ruby>",
+            "meaning": "Phương pháp",
+            "badge": "類"
+          }
+        ],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
+    },
+    {
+      "id": 675,
+      "unit": 9,
+      "lesson": 3,
+      "lessonTitle": "Unit 09 - 名詞C - Bài 3",
+      "word": "代表",
+      "reading": "だいひょう",
+      "wordHtml": "<ruby>代表<rp>（</rp><rt>だいひょう</rt><rp>）</rp></ruby>",
+      "hanviet": "ĐẠI BIỂU",
+      "meanings": [
+        "đại biểu"
+      ],
+      "examples": [
+        {
+          "seq": 1,
+          "japanese": "クラスの代表として会議に参加する",
+          "rubyHtml": "クラスの<ruby>代表<rp>（</rp><rt>だいひょう</rt><rp>）</rp></ruby>として<ruby>会議<rp>（</rp><rt>かいぎ</rt><rp>）</rp></ruby>に<ruby>参加<rp>（</rp><rt>さんか</rt><rp>）</rp></ruby>する",
+          "meaning": "Tôi tham gia họp với tư cách là đại diện lớp."
+        },
+        {
+          "seq": 2,
+          "japanese": "結婚式で友人を代表してスピーチする",
+          "rubyHtml": "<ruby>結婚式<rp>（</rp><rt>けっこんしき</rt><rp>）</rp></ruby>で<ruby>友人<rp>（</rp><rt>ゆうじん</rt><rp>）</rp></ruby>を<ruby>代表<rp>（</rp><rt>だいひょう</rt><rp>）</rp></ruby>してスピーチする",
+          "meaning": "Tôi đại diện cho bạn bè lên phát biểu trong đám cưới."
+        },
+        {
+          "seq": 3,
+          "japanese": "優勝して、日本の代表になった",
+          "rubyHtml": "<ruby>優勝<rp>（</rp><rt>ゆうしょう</rt><rp>）</rp></ruby>して、<ruby>日本<rp>（</rp><rt>にほん</rt><rp>）</rp></ruby>の<ruby>代表<rp>（</rp><rt>だいひょう</rt><rp>）</rp></ruby>になった",
+          "meaning": "Tôi đã chiến thắng và trở thành người đại diện của Nhật."
+        },
+        {
+          "seq": 4,
+          "japanese": "富士山は日本を代表する山だ",
+          "rubyHtml": "<ruby>富士山<rp>（</rp><rt>ふじさん</rt><rp>）</rp></ruby>は<ruby>日本<rp>（</rp><rt>にほん</rt><rp>）</rp></ruby>を<ruby>代表<rp>（</rp><rt>だいひょう</rt><rp>）</rp></ruby>する<ruby>山<rp>（</rp><rt>やま</rt><rp>）</rp></ruby>だ",
+          "meaning": "Núi Phú Sĩ là ngọn núi đại diện cho Nhật Bản."
+        },
+        {
+          "seq": 5,
+          "japanese": "この映画はA監督の代表的な作品だ",
+          "rubyHtml": "この<ruby>映画<rp>（</rp><rt>えいが</rt><rp>）</rp></ruby>はA<ruby>監督<rp>（</rp><rt>かんとく</rt><rp>）</rp></ruby>の<ruby>代表<rp>（</rp><rt>だいひょう</rt><rp>）</rp></ruby><ruby>的<rp>（</rp><rt>てき</rt><rp>）</rp></ruby>な<ruby>作品<rp>（</rp><rt>さくひん</rt><rp>）</rp></ruby>だ",
+          "meaning": "Bộ phim này là tác phẩm đại diện cho đạo diễn A."
+        }
+      ],
+      "related": {
+        "compounds": [
+          {
+            "text": "｛日本／学校 …｝＋代表、＿的な、＿作",
+            "rubyHtml": "｛<ruby>日本<rp>（</rp><rt>にほん</rt><rp>）</rp></ruby>／<ruby>学校<rp>（</rp><rt>がっこう</rt><rp>）</rp></ruby> …｝＋<ruby>代表<rp>（</rp><rt>だいひょう</rt><rp>）</rp></ruby>、＿<ruby>的<rp>（</rp><rt>てき</rt><rp>）</rp></ruby>な、＿<ruby>作<rp>（</rp><rt>さく</rt><rp>）</rp></ruby>",
+            "meaning": "Đại diện {Nhật Bản/ trường…}, tính đại diện, tác phẩm tiêu biểu",
+            "badge": "合"
+          }
+        ],
+        "collocations": [],
+        "synonyms": [],
+        "antonyms": [],
+        "relatedWords": [],
+        "idioms": [],
+        "notes": []
+      },
+      "audioTrack": "https://www.vnjpclub.com/Audio/mimikaran3goi/47.mp3"
     },
     {
       "id": 676,

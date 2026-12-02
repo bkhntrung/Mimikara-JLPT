@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Client-only React 18 + Vite + Tailwind 3 flashcard/quiz app for the Mimikara Oboeru JLPT vocabulary books (N3: 871, N2: 1,160, N1: 1,170 words; total 3,201). There is no backend: all progress lives in the browser's LocalStorage. UI text, most code comments, and test names are in Vietnamese.
+Client-only React 18 + Vite + Tailwind 3 flashcard/quiz app for the Mimikara Oboeru JLPT vocabulary books (N3: 880, N2: 1,160, N1: 1,170 words; total 3,210). There is no backend: all progress lives in the browser's LocalStorage. UI text, most code comments, and test names are in Vietnamese.
 
 ## Commands
 

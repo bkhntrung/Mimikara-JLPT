@@ -152,6 +152,12 @@ export function makeRubyCloze(rubyHtml, plainJp, word, reading) {
     } catch (e) {}
   }
 
+  // Câu viết bằng kana dù từ gốc có chữ Hán (ví dụ: やり取り viết trong câu là やりとり)
+  if (matchStart === -1 && reading && reading.length >= 3 && fullPlainText.includes(reading)) {
+    matchStart = fullPlainText.indexOf(reading);
+    matchEnd = matchStart + reading.length;
+  }
+
   // 3. Khớp theo reading trong thẻ ruby hoặc plain
   if (matchStart === -1 && reading) {
     const cleanReading = reading.replace(/\(.*?\)/g, '').trim();

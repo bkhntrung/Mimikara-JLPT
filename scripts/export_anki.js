@@ -90,6 +90,6 @@ levels.forEach(({ name, file }) => {
   console.log(`Exported ${words.length} words to ${levelOutPath}`);
 });
 
-const allOutPath = path.join(outDir, 'mimikara_all_3201_anki.tsv');
+const allOutPath = path.join(outDir, 'mimikara_all_3210_anki.tsv');
 fs.writeFileSync(allOutPath, allLines.join('\n'), 'utf8');
 console.log(`Exported ALL ${allLines.length - 4} words to ${allOutPath}`);

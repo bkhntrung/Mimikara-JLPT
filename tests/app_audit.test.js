@@ -24,16 +24,16 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
   // PHẦN 1: KIỂM TOÁN TOÀN VẸN DỮ LIỆU ĐẦU VÀO (DATASETS N1, N2, N3)
   // =========================================================================
 
-  test('Test 1.1: Tổng số lượng từ vựng đạt chuẩn 3,201 từ trên cả 3 cấp độ (N1, N2, N3)', () => {
+  test('Test 1.1: Tổng số lượng từ vựng đạt chuẩn 3,210 từ trên cả 3 cấp độ (N1, N2, N3)', () => {
     assert.equal(mimikaraN1.vocabulary.length, 1170, 'N1 phải có chính xác 1,170 từ vựng');
     assert.equal(mimikaraN2.vocabulary.length, 1160, 'N2 phải có chính xác 1,160 từ vựng');
-    assert.equal(mimikaraN3.vocabulary.length, 871, 'N3 phải có chính xác 871 từ vựng');
+    assert.equal(mimikaraN3.vocabulary.length, 880, 'N3 phải có chính xác 880 từ vựng');
 
     const totalVocab = mimikaraN1.vocabulary.length + mimikaraN2.vocabulary.length + mimikaraN3.vocabulary.length;
-    assert.equal(totalVocab, 3201, 'Tổng số từ vựng toàn bộ 3 cấp độ phải đạt đúng 3,201 từ');
+    assert.equal(totalVocab, 3210, 'Tổng số từ vựng toàn bộ 3 cấp độ phải đạt đúng 3,210 từ');
   });
 
-  test('Test 1.2: Toàn bộ 3,201 từ vựng không bị rỗng word, reading, meanings và không có ký tự lỗi encoding', () => {
+  test('Test 1.2: Toàn bộ 3,210 từ vựng không bị rỗng word, reading, meanings và không có ký tự lỗi encoding', () => {
     const datasets = [
       { level: 'N1', data: mimikaraN1.vocabulary },
       { level: 'N2', data: mimikaraN2.vocabulary },

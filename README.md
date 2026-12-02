@@ -2,8 +2,8 @@
 
 Ứng dụng Flashcard & Luyện tập tương tác chất lượng cao dành cho máy tính cá nhân, được xây dựng dựa trên bộ giáo trình kinh điển **耳から覚える日本語能力試験 語彙 (Mimi Kara Oboeru Goi)** trọn vẹn cả 3 cấp độ: **JLPT N3, N2 và N1**.
 
-- **Tổng cộng 3,201 từ vựng chuẩn thi**:
-  - 🟢 **JLPT N3:** 871 từ vựng
+- **Tổng cộng 3,210 từ vựng chuẩn thi**:
+  - 🟢 **JLPT N3:** 880 từ vựng
   - 🔵 **JLPT N2:** 1,160 từ vựng
   - 🟣 **JLPT N1:** 1,170 từ vựng
 - **Hơn 8,500 câu ví dụ thực tế** kèm phiên âm Furigana chuẩn mực, dịch nghĩa tiếng Việt và âm thanh giọng đọc bản ngữ.
