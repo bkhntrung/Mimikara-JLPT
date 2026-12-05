@@ -194,6 +194,8 @@ export default function FlashcardDeck({
   useEffect(() => {
     const handleDeckKeys = (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      // Ctrl+C, Cmd+C... thuộc về trình duyệt (copy chữ trên thẻ)
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.key === 'c' || e.key === 'C') {
         e.preventDefault();
         setCardMode(prev => CARD_MODES[(CARD_MODES.indexOf(prev) + 1) % CARD_MODES.length]);
@@ -205,6 +207,17 @@ export default function FlashcardDeck({
     window.addEventListener('keydown', handleDeckKeys);
     return () => window.removeEventListener('keydown', handleDeckKeys);
   }, []);
+
+  // Đổi mặt thẻ hoặc đổi từ thì bỏ vùng đang quét, tránh còn bôi chữ trên mặt đã ẩn
+  useEffect(() => {
+    window.getSelection()?.removeAllRanges();
+  }, [isFlipped, currentWord?.id]);
+
+  // Vừa quét chữ để copy thì không lật thẻ
+  const handleCardClick = () => {
+    if (window.getSelection()?.toString()) return;
+    onToggleFlip();
+  };
 
   const isStarred = starredSet.has(currentWord?.id);
   const srsInfo = srsRecords[currentWord?.id];
@@ -525,8 +538,8 @@ export default function FlashcardDeck({
 
       {/* 3D Flashcard Container */}
       <div 
-        className="w-full min-h-[520px] sm:min-h-[540px] perspective-1000 cursor-pointer select-none"
-        onClick={onToggleFlip}
+        className="w-full min-h-[520px] sm:min-h-[540px] perspective-1000 cursor-pointer"
+        onClick={handleCardClick}
       >
         <div 
           className={`relative w-full h-full min-h-[520px] sm:min-h-[540px] duration-500 transform-style-3d transition-transform ${
@@ -534,7 +547,7 @@ export default function FlashcardDeck({
           }`}
         >
           {/* ================= CARD FRONT ================= */}
-          <div className="absolute inset-0 w-full h-full backface-hidden bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800/80 p-6 sm:p-8 flex flex-col justify-between overflow-hidden group hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors">
+          <div className={`${isFlipped ? 'select-none ' : ''}absolute inset-0 w-full h-full backface-hidden bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800/80 p-6 sm:p-8 flex flex-col justify-between overflow-hidden group hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors`}>
             
             {/* Front Top Row */}
             <div className="flex items-center justify-between">
@@ -678,7 +691,7 @@ export default function FlashcardDeck({
           </div>
 
           {/* ================= CARD BACK ================= */}
-          <div className="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800/80 p-6 sm:p-7 flex flex-col justify-between overflow-y-auto">
+          <div className={`${isFlipped ? '' : 'select-none '}absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800/80 p-6 sm:p-7 flex flex-col justify-between overflow-y-auto`}>
             
             <div className="space-y-4">
               
