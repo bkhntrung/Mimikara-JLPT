@@ -136,6 +136,49 @@ describe('Hybrid FSRS-SM2 Spaced Repetition Engine Test Suite', () => {
     assert.equal(minutes(rate(failed, 3)), 10);
   });
 
+  test('Test 7b: Bấm Hơi khó/Nhớ tốt khi bước hẹn phút chưa tới giờ thì chỉ làm lại bước phút', () => {
+    const early = (rec) => new Date(new Date(rec.nextReview).getTime() - 60 * 1000);
+
+    // Từ mới: Nhớ tốt rồi tải lại trang bấm Nhớ tốt ngay, không được nhảy lên 1 ngày
+    const learning = calculateNextReview(null, 3, START);
+    let spam = learning;
+    for (let i = 0; i < 5; i++) spam = calculateNextReview(spam, 3, early(spam));
+    assert.equal(spam.state, 'learning');
+    assert.equal(minutes(spam), 10);
+    assert.equal(spam.stability, learning.stability);
+    assert.equal(spam.difficulty, learning.difficulty);
+    const preview = previewNextIntervals(learning, early(learning));
+    assert.equal(preview[3], '10 phút');
+    assert.equal(preview[4], '4 ngày');
+    // Chờ đủ giờ thì vẫn lên 1 ngày như thường
+    assert.equal(rate(spam, 3).interval, 1);
+
+    // Từ đang học lại sau khi quên cũng phải chờ bước 10 phút
+    const reviewed = rate(rate(learning, 3), 3);
+    const relearning = rate(reviewed, 1);
+    assert.equal(relearning.state, 'relearning');
+    const relearnSpam = calculateNextReview(relearning, 3, early(relearning));
+    assert.equal(relearnSpam.state, 'relearning');
+    assert.equal(minutes(relearnSpam), 10);
+    assert.equal(relearnSpam.lapses, relearning.lapses);
+    assert.equal(rate(relearnSpam, 3).state, 'review');
+
+    // Hơi khó bấm sớm nhiều lần: không trừ dồn độ bền, lịch sau đó giống học đúng cách
+    let hardSpam = learning;
+    for (let i = 0; i < 5; i++) hardSpam = calculateNextReview(hardSpam, 2, early(hardSpam));
+    assert.equal(hardSpam.state, 'learning');
+    assert.equal(minutes(hardSpam), 6);
+    assert.equal(hardSpam.stability, learning.stability);
+    assert.equal(hardSpam.difficulty, learning.difficulty);
+    assert.equal(previewNextIntervals(learning, early(learning))[2], '6 phút');
+    assert.equal(rate(hardSpam, 3).stability, rate(learning, 3).stability);
+
+    const relearnHard = calculateNextReview(relearning, 2, early(relearning));
+    assert.equal(relearnHard.state, 'relearning');
+    assert.equal(minutes(relearnHard), 10);
+    assert.equal(relearnHard.stability, relearning.stability);
+  });
+
   test('Test 8: Trạng thái trí nhớ khởi tạo đúng tham số FSRS-5', () => {
     [0.40255, 1.18385, 3.173, 15.69105].forEach((expected, i) => {
       assert.ok(Math.abs(calculateNextReview(null, i + 1, START).stability - expected) < 1e-3);

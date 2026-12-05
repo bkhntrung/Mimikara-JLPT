@@ -420,6 +420,7 @@ const toInterval = (stability) =>
  * Đánh giá: 1 Chưa nhớ, 2 Hơi khó, 3 Nhớ tốt, 4 Rất vững
  *
  * - Từ mới / đang học: Chưa nhớ 1 phút, Hơi khó 6 phút, Nhớ tốt 10 phút rồi 1 ngày, Rất vững 4 ngày
+ *   (bước phút phải chờ tới giờ; "Hơi khó"/"Nhớ tốt" bấm sớm chỉ làm lại bước phút, giữ nguyên độ bền)
  * - Đang ôn: chu kỳ theo FSRS; ôn lại trong cùng ngày không kéo dài thêm
  * - Quên: học lại sau 10 phút rồi về chu kỳ theo độ bền còn lại
  *
@@ -442,6 +443,12 @@ export function calculateNextReview(currentRecord, rating, now = new Date(), { w
 
   const days = isNew ? 0 : studyDaysBetween(prev.lastReviewed, nowDate);
   const isSameDayReview = prevState === 'review' && days === 0 && rating >= 2;
+  // Bấm "Hơi khó"/"Nhớ tốt" khi bước hẹn theo phút chưa tới giờ (vd. tải lại trang rồi bấm ngay):
+  // chưa kiểm tra được trí nhớ ngắn hạn nên chỉ làm lại bước phút, không lên lịch theo ngày
+  // và không đổi độ bền/độ khó (bấm nhiều lần không bị cộng dồn theo chiều nào)
+  const isEarlyStep = (rating === 2 || rating === 3)
+    && (prevState === 'learning' || prevState === 'relearning')
+    && getDueTime(prev) > nowDate.getTime();
 
   // 1. Trạng thái trí nhớ
   const oldS = prev.stability > 0 ? prev.stability : (prevInterval > 0 ? prevInterval : initialStability(3));
@@ -455,8 +462,9 @@ export function calculateNextReview(currentRecord, rating, now = new Date(), { w
     return stabilityAfterRecall(oldD, oldS, r, grade);
   };
 
-  let stability = isSameDayReview ? oldS : stabilityFor(rating);
-  let difficulty = isNew ? initialDifficulty(rating) : (isSameDayReview ? oldD : nextDifficulty(oldD, rating));
+  const keepsMemoryState = isSameDayReview || isEarlyStep;
+  let stability = keepsMemoryState ? oldS : stabilityFor(rating);
+  let difficulty = isNew ? initialDifficulty(rating) : (keepsMemoryState ? oldD : nextDifficulty(oldD, rating));
 
   // 2. Bước học và chu kỳ
   let state;
@@ -469,6 +477,9 @@ export function calculateNextReview(currentRecord, rating, now = new Date(), { w
     state = isRelearning ? 'relearning' : 'learning';
     interval = (isRelearning ? 10 : 1) * MINUTE;
     repetitions = 0;
+  } else if (isEarlyStep) {
+    state = prevState;
+    interval = (rating === 2 && prevState === 'learning' ? 6 : 10) * MINUTE;
   } else if (prevState === 'relearning') {
     if (rating === 2) {
       state = 'relearning';
