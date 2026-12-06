@@ -253,9 +253,13 @@ export default function FlashcardDeck({
     setTimeout(() => setIsPlayingAudio(false), 1200);
   };
 
-  // Phím A đọc đúng thứ nút loa ở mặt trước đọc: từ (thẻ chữ Hán) hoặc câu (thẻ ngữ cảnh)
+  // Phím A đọc từ, phím Enter đọc câu ví dụ mà sách có đọc (không có thì im lặng)
   if (speakFrontRef) {
-    speakFrontRef.current = () => handleSpeak(activeCardMode === 'context' && clozeData?.example ? clozeData.example.japanese : currentWord.word);
+    speakFrontRef.current = (kind) => {
+      if (kind === 'word') return handleSpeak(currentWord.word);
+      const spoken = currentWord.examples?.find(ex => clipFor(currentWord, ex.japanese));
+      if (spoken) handleSpeak(spoken.japanese);
+    };
   }
 
   const getSRSBadge = () => {

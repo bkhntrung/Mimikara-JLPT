@@ -137,7 +137,7 @@ export default function App() {
   // Multi-tab Conflict Prevention State
   const [isTabLocked, setIsTabLocked] = useState(false);
   const tabSyncRef = useRef(null);
-  const speakFrontRef = useRef(null); // FlashcardDeck đặt hàm đọc theo loại thẻ đang hiện
+  const speakFrontRef = useRef(null); // FlashcardDeck đặt hàm đọc: ('word' | 'sentence')
   const currentLevelRef = useRef(currentLevel);
 
   const isFlippedRef = useRef(isFlipped);
@@ -764,7 +764,7 @@ export default function App() {
           e.preventDefault();
           handleUndo();
         }
-      } else if (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') {
+      } else if (e.key === ' ' || e.code === 'Space') {
         e.preventDefault(); // Prevent page scroll down!
         if (studyMode === 'flashcard') {
           handleToggleFlip();
@@ -784,6 +784,11 @@ export default function App() {
         if (studyMode !== 'flashcard') return;
         e.preventDefault();
         handleNavigate(1);
+      } else if (e.key === 'Enter') {
+        // Enter đọc câu ví dụ (giọng sách); Space lật thẻ, A đọc từ
+        if (studyMode !== 'flashcard') return;
+        e.preventDefault();
+        speakFrontRef.current?.('sentence');
       } else if (e.key === 'f' || e.key === 'F') {
         handleToggleFurigana();
       } else if (e.key === 's' || e.key === 'S') {
@@ -793,7 +798,7 @@ export default function App() {
       } else if (e.key === 'a' || e.key === 'A') {
         // Trong bài tập, phím A là chọn đáp án A
         if (studyMode !== 'flashcard') return;
-        speakFrontRef.current?.();
+        speakFrontRef.current?.('word');
       } else if (['1', '2', '3', '4'].includes(e.key)) {
         const curWord = activeDueWord || activeWords[currentIndex];
         if (curWord && studyMode === 'flashcard' && (!isSessionCompleted || activeDueWord)) {

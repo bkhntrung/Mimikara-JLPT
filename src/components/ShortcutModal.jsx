@@ -5,7 +5,7 @@ export default function ShortcutModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   const shortcuts = [
-    { key: 'Space / Enter', desc: 'Lật thẻ Flashcard (Xem nghĩa / Xem từ vựng)' },
+    { key: 'Space', desc: 'Lật thẻ Flashcard (Xem nghĩa / Xem từ vựng)' },
     { key: 'C', desc: 'Đổi kiểu thẻ: Tự động / Ngữ Cảnh / Chữ Hán' },
     { key: 'H', desc: 'Bật / Tắt gợi ý (Âm Hán Việt, âm đầu, bối cảnh)' },
     { key: '← / →', desc: 'Chuyển sang từ vựng Trước / Kế tiếp' },
@@ -14,7 +14,8 @@ export default function ShortcutModal({ isOpen, onClose }) {
     { key: '3', desc: 'Đánh giá: Nhớ tốt (từ mới: 10 phút, rồi 1 ngày)' },
     { key: '4', desc: 'Đánh giá: Rất vững (từ mới: 4 ngày)' },
     { key: 'Ctrl + Z / Z', desc: 'Hoàn tác thao tác trước (Đánh giá SRS, gắn sao)' },
-    { key: 'A', desc: 'Nghe từ hoặc câu đang hiện (giọng đọc trong sách)' },
+    { key: 'A', desc: 'Nghe từ (giọng đọc trong sách)' },
+    { key: 'Enter', desc: 'Nghe câu ví dụ (giọng đọc trong sách)' },
     { key: 'F', desc: 'Bật / Tắt hiển thị Furigana trên Kanji' },
     { key: 'S', desc: 'Lưu / Bỏ lưu từ vào danh sách Yêu thích (Star)' },
     { key: 'Q', desc: 'Chuyển nhanh chế độ: Flashcard / Bài tập / Sổ từ vựng' },
