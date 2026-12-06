@@ -2380,7 +2380,7 @@
         {
           "seq": 1,
           "japanese": "山本選手の活躍を期待していたが、　期待はずれの結果に終わった。",
-          "rubyHtml": "<ruby>山本<rp>（</rp><rt>やまもと</rt><rp>）</rp></ruby><ruby>選手<rp>（</rp><rt>せんしゅ</rt><rp>）</rp></ruby>の<ruby>活躍<rp>（</rp><rt>かつやく</rt><rp>）</rp></ruby>を<ruby>期待<rp>（</rp><rt>きたい</rt><rp>）</rp></ruby>していたが、　<ruby>期待<rp>（</rp><rt>きたい</rt><rp>）</rp></ruby>はずれの<ruby>結果<rp>（</rp><rt>けっか</rt><rp>）</rp></ruby>に<ruby>終<rp>（</rp><rt>お</rt><rp>）</rp></ruby>わった。",
+          "rubyHtml": "<ruby>山本<rp>（</rp><rt>やまもと</rt><rp>）</rp></ruby><ruby>選手<rp>（</rp><rt>せんしゅ</rt><rp>）</rp></ruby>の<ruby>活躍<rp>（</rp><rt>かつやく</rt><rp>）</rp></ruby>を<ruby>期待<rp>（</rp><rt>きたい</rt><rp>）</rp></ruby>していたが、 <ruby>期待<rp>（</rp><rt>きたい</rt><rp>）</rp></ruby>はずれの<ruby>結果<rp>（</rp><rt>けっか</rt><rp>）</rp></ruby>に<ruby>終<rp>（</rp><rt>お</rt><rp>）</rp></ruby>わった。",
           "meaning": "Tôi đã kỳ vọng vào phong độ của vận động viên Yamamoto, nhưng kết quả lại gây thất vọng."
         },
         {
@@ -2644,7 +2644,7 @@
         {
           "seq": 3,
           "japanese": "A　案がいいのかB　案がいいのか、判断の材料が足りない。",
-          "rubyHtml": "A　<ruby>案<rp>（</rp><rt>あん</rt><rp>）</rp></ruby>がいいのかB　<ruby>案<rp>（</rp><rt>あん</rt><rp>）</rp></ruby>がいいのか、<ruby>判断<rp>（</rp><rt>はんだん</rt><rp>）</rp></ruby>の<ruby>材料<rp>（</rp><rt>ざいりょう</rt><rp>）</rp></ruby>が<ruby>足<rp>（</rp><rt>た</rt><rp>）</rp></ruby>りない。",
+          "rubyHtml": "A <ruby>案<rp>（</rp><rt>あん</rt><rp>）</rp></ruby>がいいのかB <ruby>案<rp>（</rp><rt>あん</rt><rp>）</rp></ruby>がいいのか、<ruby>判断<rp>（</rp><rt>はんだん</rt><rp>）</rp></ruby>の<ruby>材料<rp>（</rp><rt>ざいりょう</rt><rp>）</rp></ruby>が<ruby>足<rp>（</rp><rt>た</rt><rp>）</rp></ruby>りない。",
           "meaning": "Không đủ cơ sở để phán đoán phương án A hay B tốt hơn."
         }
       ],
@@ -4772,7 +4772,7 @@
         {
           "seq": 4,
           "japanese": "「お勘定、　お願いします」",
-          "rubyHtml": "「お<ruby>勘定<rp>（</rp><rt>かんじょう</rt><rp>）</rp></ruby>、　お<ruby>願<rp>（</rp><rt>ねが</rt><rp>）</rp></ruby>いします」",
+          "rubyHtml": "「お<ruby>勘定<rp>（</rp><rt>かんじょう</rt><rp>）</rp></ruby>、 お<ruby>願<rp>（</rp><rt>ねが</rt><rp>）</rp></ruby>いします」",
           "meaning": "“Tính tiền giúp tôi với.”"
         },
         {
@@ -4787,7 +4787,7 @@
         "collocations": [
           {
             "text": "＿が合う＜＝＞合わない、　＿に入れる",
-            "rubyHtml": "＿が<ruby>合<rp>（</rp><rt>あ</rt><rp>）</rp></ruby>う＜＝＞<ruby>合<rp>（</rp><rt>あ</rt><rp>）</rp></ruby>わない、　＿に<ruby>入<rp>（</rp><rt>い</rt><rp>）</rp></ruby>れる",
+            "rubyHtml": "＿が<ruby>合<rp>（</rp><rt>あ</rt><rp>）</rp></ruby>う＜＝＞<ruby>合<rp>（</rp><rt>あ</rt><rp>）</rp></ruby>わない、 ＿に<ruby>入<rp>（</rp><rt>い</rt><rp>）</rp></ruby>れる",
             "meaning": "Tính khớp ⇔ không khớp; tính vào/đưa vào tính toán.",
             "badge": "連"
           }
@@ -11540,7 +11540,7 @@
         {
           "seq": 1,
           "japanese": "初めて来日した時は、　言葉もわからず知り合いもなく、とても心細かった。",
-          "rubyHtml": "<ruby>初<rp>（</rp><rt>はじ</rt><rp>）</rp></ruby>めて<ruby>来日<rp>（</rp><rt>らいにち</rt><rp>）</rp></ruby>した<ruby>時<rp>（</rp><rt>とき</rt><rp>）</rp></ruby>は、　<ruby>言葉<rp>（</rp><rt>ことば</rt><rp>）</rp></ruby>もわからず<ruby>知<rp>（</rp><rt>し</rt><rp>）</rp></ruby>り<ruby>合<rp>（</rp><rt>あ</rt><rp>）</rp></ruby>いもなく、とても<ruby>心細<rp>（</rp><rt>こころぼそ</rt><rp>）</rp></ruby>かった。",
+          "rubyHtml": "<ruby>初<rp>（</rp><rt>はじ</rt><rp>）</rp></ruby>めて<ruby>来日<rp>（</rp><rt>らいにち</rt><rp>）</rp></ruby>した<ruby>時<rp>（</rp><rt>とき</rt><rp>）</rp></ruby>は、 <ruby>言葉<rp>（</rp><rt>ことば</rt><rp>）</rp></ruby>もわからず<ruby>知<rp>（</rp><rt>し</rt><rp>）</rp></ruby>り<ruby>合<rp>（</rp><rt>あ</rt><rp>）</rp></ruby>いもなく、とても<ruby>心細<rp>（</rp><rt>こころぼそ</rt><rp>）</rp></ruby>かった。",
           "meaning": "Lúc mới sang Nhật, không biết tiếng, cũng chẳng quen ai nên rất bơ vơ."
         }
       ],
@@ -11752,7 +11752,7 @@
         {
           "seq": 1,
           "japanese": "後　一つ問題ができていれば合格だったのに。惜しかった。",
-          "rubyHtml": "<ruby>後<rp>（</rp><rt>あと</rt><rp>）</rp></ruby>　<ruby>一<rp>（</rp><rt>ひと</rt><rp>）</rp></ruby>つ<ruby>問題<rp>（</rp><rt>もんだい</rt><rp>）</rp></ruby>ができていれば<ruby>合格<rp>（</rp><rt>ごうかく</rt><rp>）</rp></ruby>だったのに。<ruby>惜<rp>（</rp><rt>お</rt><rp>）</rp></ruby>しかった。",
+          "rubyHtml": "<ruby>後<rp>（</rp><rt>あと</rt><rp>）</rp></ruby> <ruby>一<rp>（</rp><rt>ひと</rt><rp>）</rp></ruby>つ<ruby>問題<rp>（</rp><rt>もんだい</rt><rp>）</rp></ruby>ができていれば<ruby>合格<rp>（</rp><rt>ごうかく</rt><rp>）</rp></ruby>だったのに。<ruby>惜<rp>（</rp><rt>お</rt><rp>）</rp></ruby>しかった。",
           "meaning": "Chỉ thêm một câu nữa là đậu rồi… tiếc quá."
         },
         {
@@ -18895,7 +18895,7 @@
         {
           "seq": 1,
           "japanese": "EU　は通貨をユーロに統一した。",
-          "rubyHtml": "EU　は<ruby>通貨<rp>（</rp><rt>つうか</rt><rp>）</rp></ruby>をユーロに<ruby>統一<rp>（</rp><rt>とういつ</rt><rp>）</rp></ruby>した。",
+          "rubyHtml": "EU は<ruby>通貨<rp>（</rp><rt>つうか</rt><rp>）</rp></ruby>をユーロに<ruby>統一<rp>（</rp><rt>とういつ</rt><rp>）</rp></ruby>した。",
           "meaning": "EU thống nhất tiền tệ của mình với đồng euro."
         },
         {
@@ -22938,7 +22938,7 @@
         {
           "seq": 4,
           "japanese": "ATM　は監視カメラで常にモニターされている。",
-          "rubyHtml": "ATM　は<ruby>監視<rp>（</rp><rt>かんし</rt><rp>）</rp></ruby>カメラで<ruby>常<rp>（</rp><rt>つね</rt><rp>）</rp></ruby>にモニターされている。",
+          "rubyHtml": "ATM は<ruby>監視<rp>（</rp><rt>かんし</rt><rp>）</rp></ruby>カメラで<ruby>常<rp>（</rp><rt>つね</rt><rp>）</rp></ruby>にモニターされている。",
           "meaning": "ATM luôn được giám sát bằng camera."
         },
         {
@@ -28624,7 +28624,7 @@
         {
           "seq": 2,
           "japanese": "犯人はA　あるいはBであると思われる。",
-          "rubyHtml": "<ruby>犯人<rp>（</rp><rt>はんにん</rt><rp>）</rp></ruby>はA　あるいはBであると<ruby>思<rp>（</rp><rt>おも</rt><rp>）</rp></ruby>われる。",
+          "rubyHtml": "<ruby>犯人<rp>（</rp><rt>はんにん</rt><rp>）</rp></ruby>はA あるいはBであると<ruby>思<rp>（</rp><rt>おも</rt><rp>）</rp></ruby>われる。",
           "meaning": "Thủ phạm có lẽ là A hoặc B."
         },
         {
@@ -30126,7 +30126,7 @@
         {
           "seq": 2,
           "japanese": "キーパーがA　選手からB　選手に｛交替/交代｝した。",
-          "rubyHtml": "キーパーがA　<ruby>選手<rp>（</rp><rt>せんしゅ</rt><rp>）</rp></ruby>からB　<ruby>選手<rp>（</rp><rt>せんしゅ</rt><rp>）</rp></ruby>に｛<ruby>交替<rp>（</rp><rt>こうたい</rt><rp>）</rp></ruby>/<ruby>交代<rp>（</rp><rt>こうたい</rt><rp>）</rp></ruby>｝した。",
+          "rubyHtml": "キーパーがA <ruby>選手<rp>（</rp><rt>せんしゅ</rt><rp>）</rp></ruby>からB <ruby>選手<rp>（</rp><rt>せんしゅ</rt><rp>）</rp></ruby>に｛<ruby>交替<rp>（</rp><rt>こうたい</rt><rp>）</rp></ruby>/<ruby>交代<rp>（</rp><rt>こうたい</rt><rp>）</rp></ruby>｝した。",
           "meaning": "Thủ môn đổi từ tuyển thủ A sang tuyển thủ B."
         },
         {
@@ -41533,7 +41533,7 @@
         "collocations": [
           {
             "text": "＿を｛する/行う｝、　＿に出る、＿が起きる",
-            "rubyHtml": "＿を｛する/<ruby>行<rp>（</rp><rt>おこな</rt><rp>）</rp></ruby>う｝、　＿に<ruby>出<rp>（</rp><rt>で</rt><rp>）</rp></ruby>る、＿が<ruby>起<rp>（</rp><rt>お</rt><rp>）</rp></ruby>きる",
+            "rubyHtml": "＿を｛する/<ruby>行<rp>（</rp><rt>おこな</rt><rp>）</rp></ruby>う｝、 ＿に<ruby>出<rp>（</rp><rt>で</rt><rp>）</rp></ruby>る、＿が<ruby>起<rp>（</rp><rt>お</rt><rp>）</rp></ruby>きる",
             "meaning": "Biểu tình; tham gia biểu tình; nổ ra biểu tình.",
             "badge": "連"
           }
