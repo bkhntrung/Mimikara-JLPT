@@ -25,7 +25,7 @@ import {
   getNewWordsForToday,
   isMastered
 } from './utils/srs';
-import { clipFor, playClip, stopSpeech } from './utils/audio';
+import { stopSpeech } from './utils/audio';
 import { seededShuffle } from './utils/shuffle';
 import { TabSyncManager } from './utils/tabSync';
 import { DATASETS, isLevel, loadLevelData } from './data/levels';
@@ -137,6 +137,7 @@ export default function App() {
   // Multi-tab Conflict Prevention State
   const [isTabLocked, setIsTabLocked] = useState(false);
   const tabSyncRef = useRef(null);
+  const speakFrontRef = useRef(null); // FlashcardDeck đặt hàm đọc theo loại thẻ đang hiện
   const currentLevelRef = useRef(currentLevel);
 
   const isFlippedRef = useRef(isFlipped);
@@ -763,7 +764,7 @@ export default function App() {
           e.preventDefault();
           handleUndo();
         }
-      } else if (e.key === ' ' || e.code === 'Space') {
+      } else if (e.key === ' ' || e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault(); // Prevent page scroll down!
         if (studyMode === 'flashcard') {
           handleToggleFlip();
@@ -792,8 +793,7 @@ export default function App() {
       } else if (e.key === 'a' || e.key === 'A') {
         // Trong bài tập, phím A là chọn đáp án A
         if (studyMode !== 'flashcard') return;
-        const curWord = activeDueWord || activeWords[currentIndex];
-        if (curWord) playClip(clipFor(curWord), soundSpeed);
+        speakFrontRef.current?.();
       } else if (['1', '2', '3', '4'].includes(e.key)) {
         const curWord = activeDueWord || activeWords[currentIndex];
         if (curWord && studyMode === 'flashcard' && (!isSessionCompleted || activeDueWord)) {
@@ -856,6 +856,7 @@ export default function App() {
             soundSpeed={soundSpeed}
             isFlipped={isFlipped}
             onToggleFlip={handleToggleFlip}
+            speakFrontRef={speakFrontRef}
             onShuffle={handleShuffle}
             isShuffled={isShuffled}
             isSessionCompleted={isSessionCompleted}

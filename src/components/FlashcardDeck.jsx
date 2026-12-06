@@ -95,6 +95,7 @@ export default function FlashcardDeck({
   soundSpeed,
   isFlipped,
   onToggleFlip,
+  speakFrontRef,
   onShuffle,
   isShuffled = false,
   isSessionCompleted = false,
@@ -251,6 +252,11 @@ export default function FlashcardDeck({
     playClip(clipFor(currentWord, text), soundSpeed);
     setTimeout(() => setIsPlayingAudio(false), 1200);
   };
+
+  // Phím A đọc đúng thứ nút loa ở mặt trước đọc: từ (thẻ chữ Hán) hoặc câu (thẻ ngữ cảnh)
+  if (speakFrontRef) {
+    speakFrontRef.current = () => handleSpeak(activeCardMode === 'context' && clozeData?.example ? clozeData.example.japanese : currentWord.word);
+  }
 
   const getSRSBadge = () => {
     if (srsStage === 'new') {
