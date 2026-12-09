@@ -58,7 +58,7 @@ Many state values are mirrored into refs (`srsRecordsRef`, `activeWordsRef`, `ac
 
 ### Data (`src/data/mimikara_n{1,2,3}.json`)
 
-Shape: `{ unitSummaries, vocabulary: [{ id, unit, word, reading, wordHtml, hanviet, meanings[], examples[{ japanese, rubyHtml, meaning }], related{ compounds, collocations, synonyms, antonyms, relatedWords, idioms, notes } }] }`. Each level is a separate lazily loaded chunk: `src/data/levels.js` caches loaded levels in `DATASETS`, `main.jsx` loads the saved level before rendering, and `handleSelectLevel` is async. Files are large; query them with a Node script instead of reading them whole. Kanji in `rubyHtml` must be wrapped in `<ruby>`, and HTML entities are not allowed (audited by tests). `scripts/check_related_rubies.cjs` reports unwrapped kanji; `clean_datasets.cjs` and `fix_missing_rubies.cjs` rewrite the data files in place. The Anki `.tsv` files are generated and git-ignored.
+Shape: `{ unitSummaries, vocabulary: [{ id, unit, word, reading, wordHtml, hanviet, meanings[], examples[{ japanese, rubyHtml, meaning }], related{ compounds, collocations, synonyms, antonyms, relatedWords, idioms, notes } }] }`. Each level is a separate lazily loaded chunk: `src/data/levels.js` caches loaded levels in `DATASETS`, `main.jsx` loads the saved level before rendering, and `handleSelectLevel` is async. Files are large; query them with a Node script instead of reading them whole. Kanji in `rubyHtml` must be wrapped in `<ruby>`, and HTML entities are not allowed (audited by tests). The Anki `.tsv` files are generated and git-ignored.
 
 ## Tests
 
