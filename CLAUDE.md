@@ -1,12 +1,15 @@
-# CLAUDE.md
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+# Mimikara: ghi chú cho Claude
 
 ## Project
 
 Client-only React 18 + Vite + Tailwind 3 flashcard/quiz app for the Mimikara Oboeru JLPT vocabulary books (N3: 880, N2: 1,160, N1: 1,170 words; total 3,210). There is no backend: all progress lives in the browser's LocalStorage. UI text, most code comments, and test names are in Vietnamese.
+Việc nào ở file/hàm nào: [docs/project-map.md](docs/project-map.md). Việc đang làm: [PROGRESS.md](PROGRESS.md) (chỉ đọc mục "Đang làm").
 
-## Commands
+## Người dùng
+
+Không phải lập trình viên chuyên. Trả lời tiếng Việt, câu ngắn, nói tác động thực tế. Tên file, lệnh, code, commit message giữ tiếng Anh.
+
+## Lệnh (Commands)
 
 ```bash
 npm install
@@ -26,6 +29,26 @@ No linter, formatter, or type checker is configured. Run tests from the repo roo
 - `Chay_Mimikara.bat` runs `scripts/ensure-build.cjs`, which compares a content hash of the sources with `dist/.build-signature`, rebuilds into `dist-next/` when they differ, and keeps the old build if that fails. `npm run build` writes the same stamp.
 - Port 4173 is fixed on purpose: LocalStorage is per-origin, so changing the port/host would make the user's progress appear lost. On `EADDRINUSE`, `serve.cjs` exits cleanly rather than picking another port. Keep dual-stack `server.listen(port)` with no host. The dev server (3000) is a different origin and therefore has separate progress.
 - The package is `"type": "module"`; CommonJS scripts must use `.cjs`. `src/utils/*` imports need explicit `.js` extensions because Node runs them directly in tests.
+
+## KHÔNG tự chạy / không bao giờ
+
+- Không xóa, dời hay ghi đè `public/clips/`: âm thanh từ sách không có trong git, mất là mất hẳn.
+- Không commit file âm thanh: repo công khai, âm thanh có bản quyền.
+- Script ghi đè hàng loạt `src/data/*.json`: hỏi người dùng trước (file rất lớn, khó soát bằng mắt).
+
+## Vùng rủi ro cao
+
+Sửa ở đây, dù vài dòng, là việc lớn (chốt kế hoạch kèm ví dụ số, giao `coder`) và phải qua `auditor` ở `/check`.
+- `src/utils/srs.js`, `src/utils/fsrs.js`: lịch ôn. Sai thì lịch học của người dùng lệch; bản ghi cũ (thuật toán hybrid, backup v1) phải đọc được.
+- Lưu/sao lưu/nhập/xóa tiến độ trong `src/utils/srs.js`, khóa LocalStorage, `src/utils/tabSync.js`: sai có thể làm mất tiến độ học.
+- `serve.cjs` (cổng 4173 cố định): đổi cổng hay địa chỉ thì tiến độ trông như biến mất.
+- `src/data/*.json`: dữ liệu 3.210 từ; chạy `tests/app_audit.test.js` sau khi sửa.
+
+## Quy trình
+
+- Việc mới: `/task <việc>`. Trước commit: `/check`. Ngưỡng việc nhỏ/lớn: `.claude/skills/task/SKILL.md`.
+- Commit hoặc push chỉ khi người dùng bảo. Commit message: tiếng Anh, 1 dòng mệnh lệnh.
+- Trợ lý trong `.claude/` chép từ `../claude-khung`: sửa ở đó rồi đồng bộ, không sửa trong repo này.
 
 ## Architecture
 

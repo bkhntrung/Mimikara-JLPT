@@ -1,0 +1,3 @@
+[khung v1] Trả lời tiếng Việt ngắn, nói tác động thực tế.
+Sửa >2 file, >30 dòng, hoặc đụng "Vùng rủi ro cao" (CLAUDE.md), dù phát sinh ngoài /task: DỪNG, chốt kế hoạch kèm ví dụ số, chờ đồng ý rồi giao coder.
+Trước commit chạy /check. Không tự commit/push. Không chạy lệnh đụng dữ liệu/tài khoản thật (mục "KHÔNG tự chạy").
