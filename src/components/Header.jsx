@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Settings
 } from 'lucide-react';
+import VolumeControl from './VolumeControl';
 
 export default function Header({
   currentLevel = 'N1',
@@ -144,6 +145,8 @@ export default function Header({
                 {learnedCount} thuộc
               </span>
             </button>
+
+            <VolumeControl />
 
             {/* Settings Button */}
             <button

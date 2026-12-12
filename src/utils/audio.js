@@ -10,6 +10,27 @@ const missing = Object.fromEntries(
 
 let player = null;
 
+const VOLUME_KEY = 'mimikara_sound_volume';
+
+/** Âm lượng 0–1, lưu trong LocalStorage (mặc định 1). */
+export function getVolume() {
+  try {
+    const raw = globalThis.localStorage?.getItem(VOLUME_KEY);
+    const v = raw == null ? NaN : Number(raw);
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
+  } catch {
+    return 1;
+  }
+}
+
+/** Đổi âm lượng, áp dụng ngay cho clip đang phát. */
+export function setVolume(value) {
+  const v = Math.min(1, Math.max(0, Number(value) || 0));
+  try { globalThis.localStorage?.setItem(VOLUME_KEY, String(v)); } catch { /* bỏ qua */ }
+  if (player) player.volume = v;
+  return v;
+}
+
 /** Đường dẫn audio của `text` thuộc từ `word` (chính từ đó hoặc câu ví dụ sách có đọc), null nếu không có. */
 export function clipFor(word, text = word?.word) {
   if (!word || !text) return null;
@@ -27,6 +48,7 @@ export function playClip(url, rate = 1.0) {
   if (!url || typeof Audio === 'undefined') return;
   player = new Audio(url);
   player.playbackRate = rate;
+  player.volume = getVolume();
   player.play().catch((err) => console.warn('Không phát được audio:', url, err.message));
 }
 
