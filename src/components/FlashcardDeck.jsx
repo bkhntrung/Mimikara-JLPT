@@ -106,6 +106,7 @@ export default function FlashcardDeck({
   activeDueWord = null,
   activeDueEntry = null,
   pendingLearningList = [],
+  heldDueList = [],
   dueReviewCount = 0,
   newTodayCount = 0,
   onStartDueReview,
@@ -394,11 +395,21 @@ export default function FlashcardDeck({
               ⚠️ Hay quên ({srsInfo.lapses} lần)
             </span>
           )}
+          {heldDueList.length > 0 && !activeDueWord && onReviewScheduledNow && (
+            <button
+              data-testid="held-due-banner"
+              onClick={() => onReviewScheduledNow(heldDueList[0].wordId)}
+              title={`"${heldDueList[0].wordText}" đã đến hạn, sẽ hiện sau khi bạn học xong thẻ này - Bấm để ôn ngay`}
+              className="px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors animate-pulse"
+            >
+              ⏰ {heldDueList.length} thẻ đến hạn · hiện sau thẻ này
+            </button>
+          )}
           {pendingLearningList.length > 0 && !activeDueWord && onReviewScheduledNow && (
             <button
               data-testid="intraday-countdown-banner"
               onClick={() => onReviewScheduledNow(pendingLearningList[0].wordId)}
-              title={`"${pendingLearningList[0].wordText}" tự hiện lại khi hết giờ - Bấm để ôn ngay`}
+              title={`"${pendingLearningList[0].wordText}" hiện ở thẻ kế tiếp khi hết giờ - Bấm để ôn ngay`}
               className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors"
             >
               ⏳ {pendingLearningList.length} thẻ chờ{' '}
@@ -517,7 +528,7 @@ export default function FlashcardDeck({
 
       </div>
 
-      {/* Thanh thông báo thẻ ĐẾN HẠN ÔN LẠI NGẮN HẠN (1 phút / 6 phút / 10 phút) tự động hiện lại */}
+      {/* Thanh thông báo thẻ ĐẾN HẠN ÔN LẠI NGẮN HẠN (1 phút / 6 phút / 10 phút), hiện ở lần chuyển thẻ kế tiếp */}
       {activeDueWord && (
         <div
           data-testid="intraday-due-banner"

@@ -167,6 +167,8 @@ export default function App() {
   const isDueSessionRef = useRef(false);
   // Các thẻ người dùng chọn "Để sau": không tự bật lên nữa cho tới khi được đánh giá lại hoặc mở lại ứng dụng
   const deferredDueIdsRef = useRef(new Set());
+  // Thẻ đến hạn vừa bật ra lúc chuyển thẻ (trong 600ms): bỏ qua phím chuyển thẻ bấm lặp
+  const justPoppedDueRef = useRef(false);
   const [activeDueWordId, setActiveDueWordId] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -235,6 +237,24 @@ export default function App() {
       .sort((a, b) => a.dueAt - b.dueAt);
     return due.length > 0 ? due[0].wordId : null;
   }, []);
+
+  // Hiện một thẻ đến hạn thay cho thẻ đang xem (chỉ gọi lúc chuyển thẻ, không chen ngang thẻ đang học)
+  const popDueCard = useCallback((dueId) => {
+    // Khóa phím đánh giá và phím chuyển thẻ trong chốc lát để phím vừa bấm cho thẻ cũ không rơi vào thẻ vừa hiện
+    isRatingLockedRef.current = true;
+    justPoppedDueRef.current = true;
+    setTimeout(() => {
+      isRatingLockedRef.current = false;
+      justPoppedDueRef.current = false;
+    }, 600);
+
+    setActiveDue(dueId);
+    setIsFlipped(false);
+    setIsSessionCompleted(false);
+    stopSpeech();
+    const entry = buildIntradaySchedule(allWordsRef.current, srsRecordsRef.current)[dueId];
+    if (entry) showToast(`⏰ Đã đến hạn ôn lại (${entry.intervalLabel}): "${entry.wordText}"!`);
+  }, [setActiveDue, showToast]);
 
   // "Để sau": đóng thẻ đến hạn đang hiện và quay về thẻ đang học dở
   const handleDeferDue = useCallback(() => {
@@ -364,47 +384,45 @@ export default function App() {
   }, [currentLevel, currentUnit, activeWords, currentIndex]);
 
   // Bộ đếm thời gian thực theo dõi thẻ đến hạn trong toàn cấp độ (không giới hạn ở Unit đang mở)
+  // Thẻ đến hạn KHÔNG chen ngang thẻ đang học: nó chờ tới lúc chuyển thẻ (đánh giá hoặc bấm trước/sau).
+  // Bộ đếm chỉ tự hiện thẻ khi không có thẻ nào đang học dở: màn hình hoàn thành phiên, hoặc vừa mở chế độ Flashcard.
+  const lastCheckedStudyModeRef = useRef(null);
   useEffect(() => {
-    const checkDueCards = () => {
+    const justEnteredMode = lastCheckedStudyModeRef.current !== studyMode;
+    lastCheckedStudyModeRef.current = studyMode;
+
+    const checkDueCards = (allowPopMidCard) => {
       const currentNow = Date.now();
       setNowMs(currentNow);
 
-      // Không chen ngang khi người dùng đang xem mặt sau để đánh giá
       if (studyModeRef.current !== 'flashcard' || isRatingLockedRef.current || isFlippedRef.current) return;
       if (activeDueWordIdRef.current !== null) return;
+      if (!allowPopMidCard && !isSessionCompletedRef.current) return;
 
       const dueId = findNextDueWordId(srsRecordsRef.current, currentNow);
-      if (dueId === null) return;
-
-      // Khóa phím đánh giá trong chốc lát để phím vừa bấm cho thẻ cũ không rơi vào thẻ vừa hiện
-      isRatingLockedRef.current = true;
-      setTimeout(() => {
-        isRatingLockedRef.current = false;
-      }, 600);
-
-      setActiveDue(dueId);
-      setIsFlipped(false);
-      setIsSessionCompleted(false);
-      stopSpeech();
-      const entry = intradaySchedule[dueId];
-      if (entry) showToast(`⏰ Đã đến hạn ôn lại (${entry.intervalLabel}): "${entry.wordText}"!`);
+      if (dueId !== null) popDueCard(dueId);
     };
 
-    checkDueCards();
+    checkDueCards(justEnteredMode);
     const hasScheduled = Object.keys(intradaySchedule).length > 0;
-    const timer = setInterval(checkDueCards, hasScheduled ? 1000 : 30000);
+    const timer = setInterval(() => checkDueCards(false), hasScheduled ? 1000 : 30000);
     return () => clearInterval(timer);
-  }, [intradaySchedule, studyMode, findNextDueWordId, setActiveDue, showToast]);
+  }, [intradaySchedule, studyMode, findNextDueWordId, popDueCard]);
 
   // Thẻ đang đếm ngược, số thẻ đến hạn và thẻ đến hạn đang hiện (tính trên toàn cấp độ)
-  const { pendingLearningList, activeDueWord, activeDueEntry } = useMemo(() => {
+  const { pendingLearningList, heldDueList, activeDueWord, activeDueEntry } = useMemo(() => {
     const pending = Object.values(intradaySchedule)
       .filter(item => item.dueAt > nowMs)
       .map(item => ({ ...item, remainingSeconds: Math.ceil((item.dueAt - nowMs) / 1000) }))
       .sort((a, b) => a.dueAt - b.dueAt);
+    // Thẻ đã đến hạn nhưng đang chờ người dùng học xong thẻ hiện tại (bỏ qua thẻ "Để sau")
+    const held = activeDueWordId !== null ? [] : Object.values(intradaySchedule)
+      .filter(item => item.dueAt <= nowMs && !deferredDueIdsRef.current.has(item.wordId))
+      .sort((a, b) => a.dueAt - b.dueAt);
 
     return {
       pendingLearningList: pending,
+      heldDueList: held,
       activeDueWord: activeDueWordId !== null ? (allWords.find(w => w.id === activeDueWordId) || null) : null,
       activeDueEntry: activeDueWordId !== null ? (intradaySchedule[activeDueWordId] || null) : null
     };
@@ -713,6 +731,8 @@ export default function App() {
 
   // Navigation handler
   const handleNavigate = useCallback((direction) => {
+    // Thẻ đến hạn vừa bật ra: bỏ qua lần bấm chuyển thẻ lặp liền tay để nó không bị coi là "Để sau"
+    if (activeDueWordIdRef.current !== null && justPoppedDueRef.current) return;
     stopSpeech();
     setIsFlipped(false);
     // Đang hiện thẻ đến hạn: chuyển thẻ nghĩa là "Để sau", không đổi vị trí thẻ bị che bên dưới
@@ -720,12 +740,19 @@ export default function App() {
       handleDeferDue();
       return;
     }
+    // Đứng ở thẻ đầu/cuối mà bấm ra ngoài thì thẻ không đổi, nên thẻ đến hạn tiếp tục chờ
+    const targetIndex = currentIndexRef.current + direction;
+    const isMoving = (targetIndex >= 0 && targetIndex < activeWords.length) || isSessionCompletedRef.current;
     setIsSessionCompleted(false);
     setCurrentIndex(prev => {
       const next = prev + direction;
       if (next >= 0 && next < activeWords.length) return next;
       return prev;
     });
+    // Chuyển thẻ là lúc thẻ đến hạn đang chờ được hiện ra
+    if (!isMoving) return;
+    const dueId = findNextDueWordId(srsRecordsRef.current, Date.now());
+    if (dueId !== null) popDueCard(dueId);
   }, [activeWords.length]);
 
   // Furigana toggle cycle
@@ -872,6 +899,7 @@ export default function App() {
             activeDueWord={activeDueWord}
             activeDueEntry={activeDueEntry}
             pendingLearningList={pendingLearningList}
+            heldDueList={heldDueList}
             dueReviewCount={dueReviewCount}
             newTodayCount={newTodayCount}
             onStartDueReview={handleStartDueReview}

@@ -999,11 +999,17 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
     assert.ok(appContent.includes('activeDueWordId'), 'App.jsx phải có state activeDueWordId để hiển thị thẻ đến hạn');
     assert.ok(appContent.includes('checkDueCards'), 'App.jsx phải có bộ đếm thời gian thực checkDueCards kiểm tra mỗi giây');
     assert.ok(appContent.includes('handleReviewScheduledNow'), 'App.jsx phải hỗ trợ nút Ôn ngay thẻ đang chờ');
+    // Thẻ đến hạn không chen ngang thẻ đang học: bộ đếm chỉ tự hiện khi không có thẻ học dở, còn lại chờ lúc chuyển thẻ
+    assert.ok(appContent.includes('if (!allowPopMidCard && !isSessionCompletedRef.current) return;'), 'checkDueCards không được hiện thẻ đến hạn giữa lúc đang học một thẻ');
+    const navBody = appContent.match(/handleNavigate\s*=\s*useCallback\(\s*\(direction\)\s*=>\s*\{([\s\S]*?)\},\s*\[activeWords\.length\]\)/);
+    assert.ok(navBody && navBody[1].includes('popDueCard('), 'handleNavigate phải hiện thẻ đến hạn đang chờ khi chuyển thẻ');
+    assert.ok(navBody && navBody[1].includes('activeDueWordIdRef.current !== null && justPoppedDueRef.current) return;'), 'handleNavigate phải bỏ qua lần bấm lặp ngay sau khi thẻ đến hạn bật ra');
 
     const deckPath = path.resolve('src/components/FlashcardDeck.jsx');
     const deckContent = fs.readFileSync(deckPath, 'utf8');
     assert.ok(deckContent.includes('intraday-due-banner'), 'FlashcardDeck phải hiển thị banner thông báo khi thẻ đến hạn hiện lại');
     assert.ok(deckContent.includes('intraday-countdown-banner'), 'FlashcardDeck phải hiển thị thanh đếm ngược thời gian thực');
+    assert.ok(deckContent.includes('held-due-banner'), 'FlashcardDeck phải báo thẻ đã đến hạn đang chờ hiện sau thẻ này');
     assert.ok(deckContent.includes('const currentWord = activeDueWord || words[currentIndex]'), 'FlashcardDeck phải ưu tiên hiển thị activeDueWord khi thẻ đến hạn');
 
     // 3. Mô phỏng dòng thời gian: Chọn Hơi khó (6 phút) -> Đếm ngược -> 6 phút sau tự động hiện lại thẻ
