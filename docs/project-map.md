@@ -24,6 +24,7 @@
 | Sinh câu hỏi và đáp án nhiễu | `src/utils/quizHelper.js` : `buildQuizQuestions`, `buildCombinedClozeQuestions`, `getSmartDistractors` |
 | Furigana, điền chỗ trống giữ `<ruby>` | `src/utils/text.js` : `makeRubyCloze`, `formatRelatedRuby`, `tokenizeRuby` |
 | Âm thanh từ sách | `src/utils/audio.js` : `clipFor`, `playClip`, `stopSpeech`; danh sách thiếu: `src/data/audioClips.json` |
+| Vị trí học dở theo từng Unit | `src/utils/position.js` : `pickIndexForUnitChange`, `saveUnitPosition`, `loadPositions` |
 | Thứ tự trộn cố định | `src/utils/shuffle.js` : `seededShuffle` |
 | Nạp dữ liệu từng cấp độ | `src/data/levels.js` : `loadLevelData`, `DATASETS` |
 | Thẻ học | `src/components/FlashcardDeck.jsx` (1.055 dòng) |

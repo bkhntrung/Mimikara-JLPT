@@ -29,6 +29,7 @@ import { stopSpeech } from './utils/audio';
 import { seededShuffle } from './utils/shuffle';
 import { TabSyncManager } from './utils/tabSync';
 import { DATASETS, isLevel, loadLevelData } from './data/levels';
+import { loadPositions, saveUnitPosition, getUnitWordId, indexOfWord, pickIndexForUnitChange } from './utils/position.js';
 
 const FURIGANA_MODES = ['show', 'hover', 'hide'];
 const SOUND_SPEEDS = [0.8, 1.0, 1.2];
@@ -45,19 +46,11 @@ function loadSavedUnit(level) {
 }
 
 // Từ đang học gần nhất của một cấp độ, lưu theo id để F5 quay lại đúng từ đó
-const getPositionKey = (level) => `mimikara_${level.toLowerCase()}_position`;
-
 function loadSavedIndex(level, unit) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(getPositionKey(level)));
-    if (!saved || saved.unit !== unit) return 0;
-    const words = DATASETS[level]?.vocabulary || [];
-    const list = unit === 0 ? words : words.filter(w => w.unit === unit);
-    const index = list.findIndex(w => w.id === saved.wordId);
-    return index >= 0 ? index : 0;
-  } catch {
-    return 0;
-  }
+  const words = DATASETS[level]?.vocabulary || [];
+  const list = unit === 0 ? words : words.filter(w => w.unit === unit);
+  const index = indexOfWord(list, getUnitWordId(loadPositions(localStorage, level), unit));
+  return index >= 0 ? index : 0;
 }
 
 export default function App() {
@@ -96,6 +89,8 @@ export default function App() {
   const [currentIndex, setCurrentIndex] = useState(() => loadSavedIndex(currentLevel, currentUnit));
   // Vị trí cần khôi phục khi vừa mở app hoặc vừa đổi cấp độ (hiệu ứng đổi Unit bên dưới sẽ dùng nó thay cho 0)
   const restoreIndexRef = useRef({ level: currentLevel, unit: currentUnit, index: currentIndex });
+  // Từ bộ thẻ đang xem (không phải thẻ đến hạn xen vào), kèm cấp độ vì id chỉ duy nhất trong một cấp độ
+  const lastStudiedWordRef = useRef({ level: null, id: null });
   const [isFlipped, setIsFlipped] = useState(false);
   const [furiganaMode, setFuriganaMode] = useState(() => {
     const saved = localStorage.getItem('mimikara_furigana_mode');
@@ -362,13 +357,20 @@ export default function App() {
   studyModeRef.current = studyMode;
 
   // Reset index & flip state when unit changes (trừ lúc vừa mở app/đổi cấp độ: giữ từ đang học dở)
+  // Phải đứng TRƯỚC hiệu ứng lưu vị trí bên dưới: nó đọc chỗ dừng của Unit mới trước khi bị ghi đè
   useEffect(() => {
     stopSpeech();
     // Không xóa mốc khi còn khớp: StrictMode chạy hiệu ứng hai lần lúc mở app
     const restore = restoreIndexRef.current;
     const shouldRestore = restore && restore.level === currentLevelRef.current && restore.unit === currentUnit;
     if (!shouldRestore) restoreIndexRef.current = null;
-    setCurrentIndex(shouldRestore ? restore.index : 0);
+    // Người dùng đổi Unit: giữ từ đang xem nếu có trong danh sách mới, không thì về chỗ đã dừng của Unit đó
+    const level = currentLevelRef.current;
+    const savedId = getUnitWordId(loadPositions(localStorage, level), currentUnit);
+    const nextIndex = shouldRestore
+      ? restore.index
+      : pickIndexForUnitChange(activeWordsRef.current, lastStudiedWordRef.current.level === level ? lastStudiedWordRef.current.id : null, savedId);
+    setCurrentIndex(nextIndex);
     setIsFlipped(false);
     setIsSessionCompleted(false);
     sessionInitialRecordsRef.current = {};
@@ -381,8 +383,9 @@ export default function App() {
   useEffect(() => {
     const word = activeWords[currentIndex];
     if (!word) return;
-    localStorage.setItem(getPositionKey(currentLevel), JSON.stringify({ unit: currentUnit, wordId: word.id }));
-  }, [currentLevel, currentUnit, activeWords, currentIndex]);
+    lastStudiedWordRef.current = { level: currentLevel, id: word.id };
+    saveUnitPosition(localStorage, currentLevel, currentUnit, word.id);
+  },[currentLevel, currentUnit, activeWords, currentIndex]);
 
   // Bộ đếm thời gian thực theo dõi thẻ đến hạn trong toàn cấp độ (không giới hạn ở Unit đang mở)
   // Thẻ đến hạn KHÔNG chen ngang thẻ đang học: nó chờ tới lúc chuyển thẻ (đánh giá hoặc bấm trước/sau).
@@ -711,6 +714,7 @@ export default function App() {
   // Sau khi đặt lại tiến độ: nạp lại dữ liệu trống và quay về đầu Unit 1
   const handleResetDone = useCallback(() => {
     reloadFromStorage(currentLevel);
+    restoreIndexRef.current = { level: currentLevel, unit: 1, index: 0 };
     setCurrentUnit(1);
     setCurrentIndex(0);
     setIsFlipped(false);
