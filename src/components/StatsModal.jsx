@@ -104,7 +104,7 @@ export default function StatsModal({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div
             className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/40"
-            title="Tỉ lệ nhớ được khi ôn trong 30 ngày qua. Lịch ôn nhắm tới khoảng 90%: thấp hơn nhiều thì nên giảm từ mới mỗi ngày."
+            title="Tỉ lệ nhớ được khi ôn trong 30 ngày qua. Lịch ôn nhắm tới khoảng 95%: thấp hơn nhiều thì nên giảm từ mới mỗi ngày."
           >
             <div className="text-xs mb-0.5 text-sky-700 dark:text-sky-400">Tỉ lệ nhớ 30 ngày</div>
             <div className="text-xl font-black text-sky-700 dark:text-sky-300">

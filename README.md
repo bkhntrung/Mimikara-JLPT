@@ -72,7 +72,7 @@ npm run dev
 ### 2. 🧠 Lặp Lại Ngắt Quãng Cho Từ Vựng (FSRS-5)
 - **Học hôm nay:** ôn các từ đến hạn trước, sau đó tới từ mới theo hạn mức mỗi ngày (chọn trong ⚙️ Cài đặt).
 - **Từ mới** phải nhớ lại 2 lần trong ngày đầu (10 phút, rồi 1 ngày); bấm Rất vững thì vào thẳng 4 ngày.
-- **Chu kỳ sau đó** do mô hình trí nhớ FSRS-5 tính cho từng từ, nhắm tới xác suất nhớ 90% vào ngày ôn.
+- **Chu kỳ sau đó** do mô hình trí nhớ FSRS-5 tính cho từng từ, nhắm tới xác suất nhớ 95% vào ngày ôn.
 - **Kiểu thẻ Tự động:** từ còn non hỏi mặt chữ, từ đã chắc hỏi trong câu.
 - **Bài tập chỉ phát hiện từ đã quên:** trả lời sai thì từ đó được học lại, trả lời đúng không làm giãn lịch.
 - **Đã thuộc** nghĩa là chu kỳ ôn từ 21 ngày; thẻ quên từ 4 lần được đánh dấu Hay quên.

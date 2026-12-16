@@ -19,6 +19,7 @@ import {
   importAllUserData,
   getAllUserDataSummary
 } from '../src/utils/srs.js';
+import { intervalFromStability } from '../src/utils/fsrs.js';
 
 describe('Hybrid FSRS-SM2 Spaced Repetition Engine Test Suite', () => {
 
@@ -199,6 +200,27 @@ describe('Hybrid FSRS-SM2 Spaced Repetition Engine Test Suite', () => {
     }
     assert.ok(intervals[1] >= 3 && intervals[1] <= 10, intervals.join(' > '));
     assert.equal(intervals.at(-1), 365);
+  });
+
+  test('Test 9b: Độ nhớ mục tiêu 95% - Nhớ tốt đúng hạn cho chu kỳ 1 > 3 > 7 > 14 > 27 > 50 > 91 ngày', () => {
+    let rec = rate(calculateNextReview(null, 3, START), 3);
+    const intervals = [rec.interval];
+    for (let i = 0; i < 6; i++) {
+      rec = rate(rec, 3);
+      intervals.push(rec.interval);
+    }
+    assert.deepEqual(intervals, [1, 3, 7, 14, 27, 50, 91]);
+    assert.equal(Math.round(intervalFromStability(10) * 10) / 10, 4.6);
+  });
+
+  test('Test 9c: Bản ghi cũ thời 90% (chu kỳ 69 ngày) - Nhớ tốt đúng hạn vẫn dài ra', () => {
+    const last = new Date(START.getTime() - 69 * 86400000);
+    const old = {
+      state: 'review', repetitions: 4, lapses: 0, interval: 69, stability: 69, difficulty: 5,
+      lastReviewed: last.toISOString(), nextReview: START.toISOString()
+    };
+    const next = rate(old, 3);
+    assert.ok(next.interval > 69, String(next.interval));
   });
 
   test('Test 10: Cùng một thẻ: Hơi khó <= Nhớ tốt <= Rất vững', () => {

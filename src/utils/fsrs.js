@@ -13,8 +13,8 @@ const FACTOR = 19 / 81;
 const MIN_STABILITY = 0.1;
 const MAX_STABILITY = 3650;
 
-// Xác suất nhớ mong muốn vào ngày ôn
-export const REQUEST_RETENTION = 0.9;
+// Xác suất nhớ mong muốn vào ngày ôn (95%: lịch ôn dày hơn mức 90%; S vẫn là số ngày tới lúc còn 90%)
+export const REQUEST_RETENTION = 0.95;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const clampStability = (s) => clamp(s, MIN_STABILITY, MAX_STABILITY);

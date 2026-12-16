@@ -57,7 +57,7 @@ Sửa ở đây, dù vài dòng, là việc lớn (chốt kế hoạch kèm ví 
 Many state values are mirrored into refs (`srsRecordsRef`, `activeWordsRef`, `activeDueWordIdRef`, …) so timers and handlers avoid stale closures. When changing one of these, update the ref and the state together as existing handlers do.
 
 **Logic lives in `src/utils/`**, mostly pure and testable in Node:
-- `fsrs.js`: the FSRS-5 memory-model formulas only (default weights, 90% target retention).
+- `fsrs.js`: the FSRS-5 memory-model formulas only (default weights, 95% target retention).
 - `srs.js`: learning steps and scheduling on top of it, study queues, daily new-word quota, analytics, per-level persistence, and backup import/export (v2 = all levels; v1 single-level files must still import; invalid files are rejected before anything is written). Falls back to in-memory storage when `localStorage` is absent. Functions accept `now` for testing. Intervals are in days; steps are `n / 1440`. Records from the older hybrid algorithm must keep working.
 - `quizHelper.js`: question generation and distractors.
 - `text.js`: ruby/furigana handling. `makeRubyCloze` blanks out a target word without breaking surrounding `<ruby>`; `formatRelatedRuby` replaces the `―`/`＿` placeholder in related items with the head word.
