@@ -137,6 +137,7 @@ export default function App() {
   // Multi-tab Conflict Prevention State
   const [isTabLocked, setIsTabLocked] = useState(false);
   const tabSyncRef = useRef(null);
+  const scrollCardRef = useRef(null); // FlashcardDeck đặt hàm cuộn mặt sau: (dir: 1 | -1)
   const speakFrontRef = useRef(null); // FlashcardDeck đặt hàm đọc: ('word' | 'sentence')
   const currentLevelRef = useRef(currentLevel);
 
@@ -811,6 +812,10 @@ export default function App() {
         if (studyMode !== 'flashcard') return;
         e.preventDefault();
         handleNavigate(1);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        if (studyMode !== 'flashcard') return;
+        e.preventDefault();
+        scrollCardRef.current?.(e.key === 'ArrowDown' ? 1 : -1);
       } else if (e.key === 'Enter') {
         // Enter đọc câu ví dụ (giọng sách); Space lật thẻ, A đọc từ
         if (studyMode !== 'flashcard') return;
@@ -889,6 +894,7 @@ export default function App() {
             isFlipped={isFlipped}
             onToggleFlip={handleToggleFlip}
             speakFrontRef={speakFrontRef}
+            scrollCardRef={scrollCardRef}
             onShuffle={handleShuffle}
             isShuffled={isShuffled}
             isSessionCompleted={isSessionCompleted}

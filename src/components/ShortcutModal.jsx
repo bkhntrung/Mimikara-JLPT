@@ -9,6 +9,7 @@ export default function ShortcutModal({ isOpen, onClose }) {
     { key: 'C', desc: 'Đổi kiểu thẻ: Tự động / Ngữ Cảnh / Chữ Hán' },
     { key: 'H', desc: 'Bật / Tắt gợi ý (Âm Hán Việt, âm đầu, bối cảnh)' },
     { key: '← / →', desc: 'Chuyển sang từ vựng Trước / Kế tiếp' },
+    { key: '↑ / ↓', desc: 'Cuộn nội dung thẻ' },
     { key: '1', desc: 'Đánh giá: Chưa nhớ (từ mới: 1 phút, từ đã học: 10 phút)' },
     { key: '2', desc: 'Đánh giá: Hơi khó (từ mới: 6 phút)' },
     { key: '3', desc: 'Đánh giá: Nhớ tốt (từ mới: 10 phút, rồi 1 ngày)' },

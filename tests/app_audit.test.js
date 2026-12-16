@@ -1062,4 +1062,11 @@ describe('Kiểm toán Toàn diện Dữ liệu & Hệ thống Bài tập Mimika
     assert.equal(displayedAfterReview.id, card2.id, 'Sau khi ôn xong thẻ đến hạn, màn hình phải quay về đúng thẻ #2 đang học dở');
   });
 
+  test('Phím ↑/↓ cuộn thẻ Flashcard và có trong bảng phím tắt', () => {
+    const app = fs.readFileSync(path.resolve('src/App.jsx'), 'utf8');
+    const modal = fs.readFileSync(path.resolve('src/components/ShortcutModal.jsx'), 'utf8');
+    assert.ok(app.includes("'ArrowDown'") && app.includes('scrollCardRef'), 'App phải xử lý ArrowDown qua scrollCardRef');
+    assert.ok(modal.includes('Cuộn nội dung thẻ'), 'ShortcutModal phải có dòng Cuộn nội dung thẻ');
+  });
+
 });

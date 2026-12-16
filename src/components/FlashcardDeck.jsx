@@ -96,6 +96,7 @@ export default function FlashcardDeck({
   isFlipped,
   onToggleFlip,
   speakFrontRef,
+  scrollCardRef,
   onShuffle,
   isShuffled = false,
   isSessionCompleted = false,
@@ -215,6 +216,12 @@ export default function FlashcardDeck({
     window.getSelection()?.removeAllRanges();
   }, [isFlipped, currentWord?.id]);
 
+  // Đổi từ thì mặt sau cuộn về đầu ngay (không cuộn mượt)
+  const backRef = useRef(null);
+  useEffect(() => {
+    if (backRef.current) backRef.current.scrollTop = 0;
+  }, [currentWord]); // theo object: các cấp độ có thể trùng id
+
   // Vừa quét chữ để copy thì không lật thẻ
   const handleCardClick = () => {
     if (window.getSelection()?.toString()) return;
@@ -260,6 +267,15 @@ export default function FlashcardDeck({
       if (kind === 'word') return handleSpeak(currentWord.word);
       const spoken = currentWord.examples?.find(ex => clipFor(currentWord, ex.japanese));
       if (spoken) handleSpeak(spoken.japanese);
+    };
+  }
+
+  // Phím ↑/↓ cuộn mặt sau của thẻ, mỗi lần 1/3 chiều cao khung
+  if (scrollCardRef) {
+    scrollCardRef.current = (dir) => {
+      const el = backRef.current;
+      if (!isFlipped) return; // mặt trước đang hiện: không cuộn ngầm mặt sau
+      if (el) el.scrollBy({ top: dir * Math.round(el.clientHeight / 3), behavior: 'smooth' });
     };
   }
 
@@ -712,7 +728,7 @@ export default function FlashcardDeck({
           </div>
 
           {/* ================= CARD BACK ================= */}
-          <div className={`${isFlipped ? '' : 'select-none '}absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800/80 p-6 sm:p-7 flex flex-col justify-between overflow-y-auto`}>
+          <div ref={backRef} className={`${isFlipped ? '' : 'select-none '}absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800/80 p-6 sm:p-7 flex flex-col justify-between overflow-y-auto`}>
             
             <div className="space-y-4">
               
@@ -838,7 +854,7 @@ export default function FlashcardDeck({
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Từ liên quan & Mở rộng ngữ nghĩa
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     
                     {/* Synonyms 類 */}
                     {related.synonyms?.map((item, i) => (
@@ -946,7 +962,7 @@ export default function FlashcardDeck({
                   <div className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     Các câu ví dụ khác ({currentWord.examples.length - 1})
                   </div>
-                  <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+                  <div className="space-y-3">
                     {currentWord.examples.slice(1).map((ex, idx) => (
                       <div 
                         key={idx} 
