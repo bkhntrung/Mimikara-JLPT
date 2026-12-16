@@ -181,18 +181,14 @@ export default function QuizMode({
     };
   }, []);
 
-  // Keyboard navigation inside Quiz Mode (1-4, A-D, Enter, Space)
+  // Keyboard navigation inside Quiz Mode (1-4, Enter, Space)
   useEffect(() => {
     const handleQuizKeys = (e) => {
       if (!isActive || e.ctrlKey || e.altKey || e.metaKey) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
       if (!isAnswered && currentQ?.options) {
-        let optIdx = -1;
-        if (['1', 'a', 'A'].includes(e.key)) optIdx = 0;
-        else if (['2', 'b', 'B'].includes(e.key)) optIdx = 1;
-        else if (['3', 'c', 'C'].includes(e.key)) optIdx = 2;
-        else if (['4', 'd', 'D'].includes(e.key)) optIdx = 3;
+        const optIdx = ['1', '2', '3', '4'].indexOf(e.key);
 
         if (optIdx !== -1 && currentQ.options[optIdx]) {
           e.preventDefault();
@@ -450,8 +446,6 @@ export default function QuizMode({
                 }
               }
 
-              const optKey = String.fromCharCode(65 + idx);
-
               return (
                 <button
                   key={opt.id}
@@ -462,7 +456,7 @@ export default function QuizMode({
                   <div className="w-full">
                     <div className="flex items-center gap-1.5 text-xs text-slate-400 font-mono font-bold mb-1">
                       <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                        {optKey} / {idx + 1}
+                        {idx + 1}
                       </span>
                     </div>
 

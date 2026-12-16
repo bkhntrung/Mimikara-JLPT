@@ -828,7 +828,6 @@ export default function App() {
         const curWord = activeDueWord || activeWords[currentIndex];
         if (curWord) handleToggleStar(curWord.id);
       } else if (e.key === 'a' || e.key === 'A') {
-        // Trong bài tập, phím A là chọn đáp án A
         if (studyMode !== 'flashcard') return;
         speakFrontRef.current?.('word');
       } else if (['1', '2', '3', '4'].includes(e.key)) {
